@@ -122,7 +122,7 @@ iOS öffnet «URL öffnen» je nach Version **in Safari statt in der installiert
 
 1. **Donnerstag:** *Wochenende* öffnen. Die Startseite zeigt sofort Vorschläge mit deinen letzten Einstellungen und deinem Standort; sie aktualisiert sich **einmal pro Tag am Morgen** automatisch, sonst über «Aktualisieren».
    - **Risikofarben:** berechnet die App selbst aus SLF-Bulletin und SAC-Grad (siehe «Eigene Risikoberechnung»); nichts einzutragen.
-   - **Einstellungen:** eine Zeile wie «Sa ganz · So frei · 2 h Auto · Normal · Zuhause» – antippen öffnet Zeitbudget, Anreise (Auto oder ÖV, max. Stunden), Tagesform und Startpunkt → **Neu vorschlagen**. Ein gespeicherter Startpunkt bringt seine übliche Anreiseart aus dem Profil mit.
+   - **Einstellungen:** eine Zeile wie «Sa ganz · So frei · 2 h Auto · Normal · Zuhause» – antippen öffnet Zeitbudget, Anreise (Auto oder ÖV, max. Stunden), Tagesform und Startpunkt → **Neu vorschlagen**. Die übliche Anreiseart stellst du unter *Profil → Präferenzen* ein; «Anpassen» ändert sie für ein Wochenende.
    - **Startpunkt «Standort»:** Liegt dein Standort weniger als 10 km von einem gespeicherten Startpunkt entfernt, gelten dessen Anreisezeiten; sonst schätzt die App ab dem Standort. Ohne Standortfreigabe rechnet sie ab dem gespeicherten Startpunkt (mit Hinweis). Der Standort bleibt auf dem Gerät.
    - Jede Karte zeigt das Wetter oben während der Aktivität, z. B. «−5 °C · Böen 25 km/h · 6 h Sonne · 12 cm Neuschnee», bei Bedarf «Nebelmeer wahrscheinlich».
    - Einen Vorschlag öffnen → **Plan wählen** (Leiste unten) → **Kalender-Knopf** (Kalender mit Plus) und **Navigation**. Der Plan erscheint dann oben als **«Dein Plan»** und bleibt erhalten, auch wenn er nach einer Aktualisierung nicht mehr vorgeschlagen würde.
@@ -198,8 +198,8 @@ Webcams sind nicht eingebaut: Eine freie Quelle ohne Schlüssel und ohne Scrapin
 Der Tab **Profil** hat drei Seiten:
 
 - **Tourenbuch:** alle Wochenenden mit gewähltem Plan, neueste zuerst, mit Ergebnis aus dem Feedback (gemacht, nicht umgesetzt, ohne Rückmeldung, geplant), Höhenmetern und Bewertung; oben die Summe (gemacht, Höhenmeter, pro Sportart) und eine Karte der gemachten Touren; unten die Auswertung der Testphase.
-- **Präferenzen:** was die App aus deinen Wahlen und Bewertungen gelernt hat (Punkte pro Sportart und Ort) mit «Gelerntes zurücksetzen», dazu Backup und Import.
-- **Über mich:** Sportarten und Niveau, Material, Kondition, Startpunkte (mit Anreiseart).
+- **Präferenzen:** ganz oben die **Anreise mit Auto oder ÖV** (gilt für alle Startpunkte); dann, was die App aus deinen Wahlen und Bewertungen gelernt hat (Punkte pro Sportart und Ort) mit «Gelerntes zurücksetzen», dazu Backup und Import.
+- **Über mich:** Sportarten und Niveau, Material, Kondition, Startpunkte.
 
 ### Die App lernt mit
 
@@ -211,7 +211,7 @@ In der Liste (Katalog-Ort oder eigener Eintrag) prüft **«Warum nicht vorgeschl
 
 ### Notfall
 
-Im Detailplan (Abschnitt «Unterwegs») und am Tourentag in «Dein Plan» öffnet **«Notfall: Rega 1414 · Position»** die Notfall-Karte: grosse Knöpfe zum Anrufen von Rega **1414** und **112**, darunter die eigene Position aus dem GPS in **LV95** (z. B. «2'783'495 / 1'187'388») und WGS84, mit Höhe, Genauigkeit und «Position senden». Die Position funktioniert auch ohne Mobilfunkdaten; die Standortfreigabe muss erteilt sein. Direkt erreichbar über `?view=sos`.
+Im Detailplan (Abschnitt «Unterwegs») und am Tourentag in «Dein Plan» öffnet **«Notfall: Rega 1414 · Position»** die Notfall-Karte: grosse Knöpfe zum Anrufen von Rega **1414** und **112**, darunter die eigene Position aus dem GPS in **LV95** (z. B. «2'783'495 / 1'187'388») und WGS84, mit Höhe und Genauigkeit. Die Position funktioniert auch ohne Mobilfunkdaten; die Standortfreigabe muss erteilt sein. Direkt erreichbar über `?view=sos`.
 
 ### Navigation und Parkplatz
 

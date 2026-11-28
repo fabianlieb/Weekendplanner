@@ -222,6 +222,15 @@ describe('planner (storage + weather + engine)', () => {
     expect((await loadSnow(db, offline))?.stations[0]?.c).toBe('PIZ2');
   });
 
+  it('travel mode: weekend choice, else the preference in the profile, else car', async () => {
+    await seed();
+    await db.settings.put({ key: 'profile', value: { ...(await db.settings.get('profile'))!.value as object, travelMode: 'transit' } });
+    const pref = await computeSuggestions(db, input, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] });
+    for (const s of pref.plan.suggestions) expect(s.travel.mode).toBe('transit');
+    const weekend = await computeSuggestions(db, { ...input, travelMode: 'car' }, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] });
+    for (const s of weekend.plan.suggestions) expect(s.travel.mode).toBe('car');
+  });
+
   it('Thursday: computes and stores 3 suggestions + Plan B', async () => {
     await seed();
     const { plan, weather } = await computeSuggestions(db, input, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] });

@@ -104,6 +104,8 @@ export interface Profile {
   /** Earliest departure from the start point, minutes since midnight. May be before sunrise. */
   earliestStart: Minutes;
   startPoints: StartPoint[];
+  /** Usual way of travelling (Präferenzen); «Anpassen» can change it for a weekend. */
+  travelMode?: TravelMode;
 }
 
 export interface Candidate {

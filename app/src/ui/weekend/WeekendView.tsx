@@ -101,7 +101,8 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const { profile, candidates } = data;
   const set = (patch: Partial<WeekendInput>) => setInput({ ...input, ...patch });
   /** Weekend choice, else the start point's usual mode, else car. */
-  const modeOf = (inp: WeekendInput): TravelMode => inp.travelMode ?? profile.startPoints.find((s) => s.id === inp.startPointId)?.mode ?? 'car';
+  const modeOf = (inp: WeekendInput): TravelMode =>
+    inp.travelMode ?? profile.travelMode ?? profile.startPoints.find((s) => s.id === inp.startPointId)?.mode ?? 'car';
   const nothingPlanned = (!weekend.sat || input.budget.sat === 'free') && input.budget.sun === 'free';
   const head = <PageHead overline={WEEKDAY[weekday(today)]} title="Dein Wochenende" />;
 
@@ -211,11 +212,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
               wrap={profile.startPoints.length > 2}
               options={[{ value: HERE, label: 'Standort' }, ...profile.startPoints.map((s) => ({ value: s.id, label: s.name }))]}
               value={input.startPointId}
-              onChange={(startPointId) => {
-                // A saved start point brings its usual way of travelling; «Standort» keeps the current one.
-                const sp = profile.startPoints.find((s) => s.id === startPointId);
-                set({ startPointId, travelMode: sp?.mode ?? modeOf(input) });
-              }}
+              onChange={(startPointId) => set({ startPointId })}
             />
           </Section>
           {asksTrainedGroup(profile) && (

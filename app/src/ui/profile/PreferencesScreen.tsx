@@ -2,12 +2,12 @@
 import { getCatalog } from '../../data/catalog';
 import { getDb } from '../../data/db';
 import { LEARNING_SINCE_KEY, loadPreferences, resetLearning, weekendKey } from '../../data/planner';
-import { listFeedback } from '../../data/repositories';
+import { getLastInput, getProfile, listFeedback, saveLastInput, saveProfile } from '../../data/repositories';
 import { THRESHOLDS } from '../../engine/thresholds';
 import { ACTIVITY_LABEL } from '../../engine/texts';
-import type { Activity } from '../../engine/types';
+import type { Activity, TravelMode } from '../../engine/types';
 import { zurichToday } from '../../engine/util';
-import { PageHead, Section, showToast, useAsync } from '../components';
+import { Choice, PageHead, Section, showToast, useAsync } from '../components';
 import { SportIcon } from '../icons';
 import { navigate } from '../router';
 import { BackToProfile } from './ProfileHub';
@@ -28,10 +28,23 @@ export function PreferencesScreen() {
     const places = Object.entries(prefs.candidate)
       .map(([id, pts]) => ({ id, name: names.get(id) ?? id, pts }))
       .sort((a, b) => b.pts - a.pts);
-    return { prefs, places, since: since?.value as string | undefined };
+    return { prefs, places, since: since?.value as string | undefined, profile: await getProfile(db) };
   }, []);
   if (!data) return null;
-  const { prefs, places, since } = data;
+  const { prefs, places, since, profile } = data;
+  const mode: TravelMode = profile.travelMode ?? profile.startPoints[0]?.mode ?? 'car';
+
+  /** Saves the preference; older per-start-point settings and the weekend override give way to it. */
+  const setMode = async (travelMode: TravelMode) => {
+    await saveProfile(db, { ...profile, travelMode, startPoints: profile.startPoints.map(({ mode: _m, ...s }) => s) });
+    const last = await getLastInput(db);
+    if (last?.travelMode) {
+      const { travelMode: _t, ...rest } = last;
+      await saveLastInput(db, rest);
+    }
+    showToast(travelMode === 'transit' ? 'Anreise mit ÖV.' : 'Anreise mit dem Auto.');
+    reload();
+  };
   const activities = Object.entries(prefs.activity) as [Activity, number][];
 
   const reset = async () => {
@@ -45,6 +58,24 @@ export function PreferencesScreen() {
     <>
       <BackToProfile />
       <PageHead overline="Profil" title="Präferenzen" />
+
+      <Section title="Anreise">
+        <Choice<TravelMode>
+          label="Anreise mit"
+          options={[
+            { value: 'car', label: 'Auto' },
+            { value: 'transit', label: 'ÖV' },
+          ]}
+          value={mode}
+          onChange={(m) => void setMode(m)}
+        />
+        <span className="small muted">
+          {mode === 'transit'
+            ? 'Fahrzeiten aus dem Fahrplan (transport.opendata.ch), keine Abfahrt vor 05:30; im Detailplan die Verbindung hin und zurück.'
+            : 'Fahrzeiten mit dem Auto (Routenberechnung OSRM) zum Parkplatz oder Start.'}{' '}
+          Unter «Anpassen» auf dem Wochenende-Screen lässt es sich für ein Wochenende ändern.
+        </span>
+      </Section>
 
       <Section title="Was die App gelernt hat" aside={`${prefs.signals} Signale`}>
         <span className="small muted">

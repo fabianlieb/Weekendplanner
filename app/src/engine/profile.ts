@@ -41,6 +41,7 @@ export function normalizeProfile(raw: Partial<Profile> & { riskLevel?: unknown }
     fitness: raw.fitness ?? { maxElevationGain: 1200, maxHours: 6 },
     earliestStart: raw.earliestStart ?? 5 * 60,
     startPoints: raw.startPoints ?? [],
+    ...(raw.travelMode === 'car' || raw.travelMode === 'transit' ? { travelMode: raw.travelMode } : {}),
   };
 }
 

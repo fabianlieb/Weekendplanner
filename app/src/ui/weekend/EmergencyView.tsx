@@ -1,8 +1,8 @@
 // Emergency card: call Rega 1414 or 112 with one tap, and read out the own position (LV95 and
 // WGS84). The position comes from GPS and also works without mobile data.
 import { useEffect, useState } from 'react';
-import { PageHead, Section, showToast } from '../components';
-import { swisstopoUrl, wgs84ToLv95 } from '../geo';
+import { PageHead, Section } from '../components';
+import { wgs84ToLv95 } from '../geo';
 import { navigate } from '../router';
 
 interface Fix {
@@ -50,19 +50,6 @@ export function EmergencyView() {
   }, []);
 
   const lv = fix ? wgs84ToLv95(fix) : undefined;
-  const sharePosition = async () => {
-    if (!fix) return;
-    const text = `Meine Position: ${positionText(fix)}\n${swisstopoUrl(fix, 10)}`;
-    try {
-      if (navigator.share) await navigator.share({ title: 'Meine Position', text });
-      else {
-        await navigator.clipboard.writeText(text);
-        showToast('Position kopiert.');
-      }
-    } catch {
-      // cancelled
-    }
-  };
 
   return (
     <>
@@ -98,9 +85,6 @@ export function EmergencyView() {
               {fix.altitude !== undefined ? `Höhe ca. ${Math.round(fix.altitude)} m · ` : ''}Genauigkeit ±{Math.round(fix.accuracy)} m · Stand{' '}
               {new Date(fix.at).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </span>
-            <button type="button" className="btn" onClick={() => void sharePosition()}>
-              Position senden
-            </button>
           </div>
         ) : (
           <span className="small muted">{error ?? 'Position wird gesucht …'}</span>

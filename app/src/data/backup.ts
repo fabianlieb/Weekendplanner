@@ -211,6 +211,7 @@ function validateProfile(v: unknown, e: Errors): Profile | undefined {
     fitness: { maxElevationGain: f.maxElevationGain as number, maxHours: f.maxHours as number },
     earliestStart: v.earliestStart as number,
     startPoints,
+    ...(v.travelMode === 'car' || v.travelMode === 'transit' ? { travelMode: v.travelMode } : {}),
   });
 }
 

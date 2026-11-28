@@ -78,7 +78,8 @@ function withStartPoint(profile: Profile, sp: StartPoint | undefined): Profile {
 function withTravelMode(profile: Profile, input: WeekendInput): { profile: Profile; startPoint?: StartPoint } {
   const sp0 = profile.startPoints.find((s) => s.id === input.startPointId);
   if (!sp0) return { profile };
-  const sp: StartPoint = { ...sp0, mode: input.travelMode ?? sp0.mode ?? 'car' };
+  // Weekend choice («Anpassen»), else the preference, else an older per-start-point setting, else car.
+  const sp: StartPoint = { ...sp0, mode: input.travelMode ?? profile.travelMode ?? sp0.mode ?? 'car' };
   const startPoints = profile.startPoints.map((s) => (s.id === sp.id ? sp : s));
   // No trains before the first departures: public transport never starts earlier.
   const earliestStart = sp.mode === 'transit' ? Math.max(profile.earliestStart, THRESHOLDS.routing.transitFirstDeparture) : profile.earliestStart;

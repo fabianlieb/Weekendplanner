@@ -4,7 +4,7 @@ import { navigate } from '../router';
 
 const PAGES = [
   { page: 'log', title: 'Tourenbuch', text: 'Deine Touren und Ausflüge, Höhenmeter, Karte und Auswertung' },
-  { page: 'prefs', title: 'Präferenzen', text: 'Was die App aus deinen Wahlen gelernt hat · Backup und Import' },
+  { page: 'prefs', title: 'Präferenzen', text: 'Anreise mit Auto oder ÖV · was die App gelernt hat · Backup und Import' },
   { page: 'me', title: 'Über mich', text: 'Sportarten und Niveau, Material, Kondition, Startpunkte' },
 ] as const;
 
