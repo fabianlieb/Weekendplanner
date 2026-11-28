@@ -8,6 +8,8 @@ import type { Candidate, Suggestion } from '../engine/types';
 import { parseRoute } from './router';
 import { sharedPlanFrom, shareUrl } from './share';
 import { PACK_WORDS, decodeCompact, encodeCompact, encodeCompactPlain, fromCompact, shortShareUrl, toCompact } from './shareCompact';
+import { decodeLine, encodeLine } from '../data/tracks';
+import { sharedRouteCandidate } from './weekend/SharedView';
 
 const r = suggest(context());
 const all: Suggestion[] = [...r.suggestions, ...(r.planB ? [r.planB] : [])];
@@ -107,5 +109,35 @@ describe('short share links', () => {
     for (const s of all) for (const i of packingList(s, undefined)) items.add(i);
     for (const i of items) expect(PACK_WORDS as readonly string[]).toContain(i);
     expect(PACK_WORDS[0]).toBe('LVS');
+  });
+});
+
+describe('route in share links', () => {
+  it('a catalogue route travels as a short reference, an own GPX as a simplified line', async () => {
+    const p = { ...planFor(all[0]!), route: { track: { layer: 'ch.swisstopo-karto.skitouren', featureId: '{0014bf39-d511-496c-a778-33b9bfb62510}' }, summit: { lat: 46.512345, lon: 7.034567 } } };
+    const back = (await decodeCompact(await encodeCompact(p)))!;
+    expect(back.route).toEqual({ track: p.route.track, summit: { lat: 46.51235, lon: 7.03457 } });
+    const withRoute = shortShareUrl(await encodeCompact(p), 'https://x.example/');
+    const without = shortShareUrl(await encodeCompact(planFor(all[0]!)), 'https://x.example/');
+    expect(withRoute.length - without.length).toBeLessThan(80);
+
+    const lines: [number, number][][] = [Array.from({ length: 400 }, (_, i) => [46.5 + i / 4000, 7.5 + Math.sin(i / 20) / 100] as [number, number])];
+    const line = encodeLine(lines);
+    expect(decodeLine(line).length).toBeLessThanOrEqual(61);
+    expect(decodeLine(line)[0]![0]).toBeCloseTo(46.5, 4);
+    const own = { ...planFor(all[0]!), route: { line, summit: { lat: 46.6, lon: 7.5 } } };
+    const back2 = (await decodeCompact(await encodeCompact(own)))!;
+    expect(back2.route?.line).toBe(line);
+  });
+
+  it('the shared view builds a stand-in place: catalogue reference or own line', () => {
+    const base = planFor(all[0]!);
+    const cat = sharedRouteCandidate({ ...base, route: { track: { layer: 'ch.astra.schneeschuhwanderwege', featureId: '192' }, summit: { lat: 47, lon: 8.7 } } })!;
+    expect(cat.track).toEqual({ layer: 'ch.astra.schneeschuhwanderwege', featureId: '192' });
+    expect(cat.source).toBe('ASTRA/SchweizMobil');
+    expect(cat.summit).toMatchObject({ lat: 47, lon: 8.7 });
+    const own = sharedRouteCandidate({ ...base, route: { line: encodeLine([[[46.5, 7.5], [46.51, 7.51], [46.52, 7.5]]]), summit: { lat: 46.51, lon: 7.51 } } })!;
+    expect(own.gpx).toContain('<trkpt lat="46.510000" lon="7.510000"/>');
+    expect(sharedRouteCandidate(base)).toBeUndefined();
   });
 });

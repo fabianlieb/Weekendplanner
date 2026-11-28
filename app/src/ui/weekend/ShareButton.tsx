@@ -7,13 +7,23 @@ import { dayWithDate } from '../format';
 import { navigationTarget } from '../geo';
 import { ShareIcon } from '../icons';
 import { sharedPlanFrom } from '../share';
+import { encodeLine, parseGpx } from '../../data/tracks';
 import { encodeCompact, encodeCompactPlain, shortShareUrl } from '../shareCompact';
 import { useEffect, useMemo, useState } from 'react';
 
 export function ShareButton({ s, candidate, tall = false }: { s: Suggestion | PlanB; candidate: Candidate | undefined; tall?: boolean }) {
   const plan = useMemo(() => {
     const nav = candidate ? navigationTarget(candidate) : undefined;
-    return sharedPlanFrom(s, dayWithDate(s.day, s.date), packingList(s, candidate), nav ? { ...nav.point, label: nav.label } : undefined);
+    // Route: a catalogue line travels as a reference; an own GPX file as a simplified line.
+    const ownLines = candidate?.gpx ? parseGpx(candidate.gpx) : [];
+    const route = candidate
+      ? ownLines.length
+        ? { line: encodeLine(ownLines), summit: { lat: candidate.summit.lat, lon: candidate.summit.lon } }
+        : candidate.track
+          ? { track: candidate.track, summit: { lat: candidate.summit.lat, lon: candidate.summit.lon } }
+          : undefined
+      : undefined;
+    return sharedPlanFrom(s, dayWithDate(s.day, s.date), packingList(s, candidate), nav ? { ...nav.point, label: nav.label } : undefined, route);
   }, [s, candidate]);
   // The compressed short link is prepared in advance: the share sheet must open right on the tap.
   const [ready, setReady] = useState<string>();

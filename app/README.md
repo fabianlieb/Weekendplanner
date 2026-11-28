@@ -172,7 +172,7 @@ Jeder Plan hat eine Packliste: Grundausrüstung pro Sportart, angepasst an die L
 
 ### Plan teilen
 
-Der Teilen-Knopf schickt einen Link, der den ganzen Plan enthält (nach dem `#`, wird also nie an einen Server übertragen). Wer ihn öffnet, sieht Zeitplan, Wetter, Risikohinweis, Packliste und Navigation – ohne App-Einrichtung, und nichts wird gespeichert. Der Link ist kompakt (`#s=…`, rund 600 statt 1'900 Zeichen): Die Texte zum Risiko baut die App beim Öffnen aus denselben Bausteinen neu auf, Packlisten-Einträge stehen als Nummern drin, und der Inhalt ist komprimiert. Ältere Links (`?view=shared#p=…`) funktionieren weiter.
+Der Teilen-Knopf schickt einen Link, der den ganzen Plan enthält (nach dem `#`, wird also nie an einen Server übertragen). Wer ihn öffnet, sieht Zeitplan, Wetter, Risikohinweis, Packliste und Navigation – ohne App-Einrichtung, und nichts wird gespeichert. Der Link ist kompakt (`#s=…`, rund 600 statt 1'900 Zeichen): Die Texte zum Risiko baut die App beim Öffnen aus denselben Bausteinen neu auf, Packlisten-Einträge stehen als Nummern drin, und der Inhalt ist komprimiert. Die Route reist mit: eine Katalogroute als kurzer Verweis (die geteilte Ansicht lädt die Linie und zeigt Karte, swisstopo- und Guru-Maps-Knopf), eine eigene GPX-Datei als vereinfachte Linie (höchstens 60 Punkte). Ältere Links (`?view=shared#p=…`) funktionieren weiter.
 
 ### Merkliste und Spot-Radar
 

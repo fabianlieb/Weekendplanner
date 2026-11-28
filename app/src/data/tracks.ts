@@ -134,3 +134,54 @@ export function swisstopoAppUrl(gpxUrl: string): string {
 export function guruMapsUrl(gpxUrl: string): string {
   return `guru://open?url=${gpxUrl}`;
 }
+
+// ---------- Compact line for share links ----------
+
+/** Encoded polyline (precision 1e-5) of all lines joined; at most `maxPoints` points. */
+export function encodeLine(lines: LatLonPoint[][], maxPoints = 60): string {
+  const pts = thin(lines, maxPoints).flat();
+  let out = '';
+  let pa = 0;
+  let pb = 0;
+  const enc = (v: number) => {
+    let s = v < 0 ? ~(v << 1) : v << 1;
+    let r = '';
+    while (s >= 0x20) {
+      r += String.fromCharCode((0x20 | (s & 0x1f)) + 63);
+      s >>= 5;
+    }
+    return r + String.fromCharCode(s + 63);
+  };
+  for (const [lat, lon] of pts) {
+    const a = Math.round(lat * 1e5);
+    const b = Math.round(lon * 1e5);
+    out += enc(a - pa) + enc(b - pb);
+    pa = a;
+    pb = b;
+  }
+  return out;
+}
+
+export function decodeLine(str: string): LatLonPoint[] {
+  const out: LatLonPoint[] = [];
+  let i = 0;
+  let lat = 0;
+  let lon = 0;
+  const next = () => {
+    let shift = 0;
+    let result = 0;
+    let b: number;
+    do {
+      b = str.charCodeAt(i++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20 && i <= str.length);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (i < str.length) {
+    lat += next();
+    lon += next();
+    out.push([lat / 1e5, lon / 1e5]);
+  }
+  return out;
+}

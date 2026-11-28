@@ -58,6 +58,8 @@ export const PACK_WORDS = [
 ] as const;
 
 const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+/** Catalogue layers as numbers (append only). */
+const LAYERS = ['ch.swisstopo-karto.skitouren', 'ch.swisstopo-karto.schneeschuhrouten', 'ch.astra.schneeschuhwanderwege'];
 const COLOR_CODE: Record<RiskColor, string> = { green: 'g', orange: 'o', red: 'r' };
 const CODE_COLOR: Record<string, RiskColor> = { g: 'green', o: 'orange', r: 'red' };
 
@@ -150,7 +152,7 @@ function riskFromCompact(c: CompactRisk): RiskInfo {
   };
 }
 
-/** [2, name, region, activity, date, day, reasons, weather, schedule, risk, photo, packing, nav] */
+/** [2, name, region, activity, date, day, reasons, weather, schedule, risk, photo, packing, nav, route] */
 export function toCompact(p: SharedPlan): unknown[] {
   return [
     2,
@@ -169,7 +171,28 @@ export function toCompact(p: SharedPlan): unknown[] {
       return k >= 0 ? k : i;
     }),
     p.nav ? [Math.round(p.nav.lat * 1e5) / 1e5, Math.round(p.nav.lon * 1e5) / 1e5, p.nav.label] : null,
+    p.route ? routeToCompact(p.route) : null,
   ];
+}
+
+const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
+
+/** [layer (number or text), featureId, summitLat, summitLon] or ['l', encoded line, summitLat, summitLon] */
+function routeToCompact(r: NonNullable<SharedPlan['route']>): unknown[] {
+  const summit = r.summit ? [r5(r.summit.lat), r5(r.summit.lon)] : [];
+  if (r.track) {
+    const k = LAYERS.indexOf(r.track.layer);
+    return [k >= 0 ? k : r.track.layer, r.track.featureId, ...summit];
+  }
+  return ['l', r.line ?? '', ...summit];
+}
+
+function routeFromCompact(a: unknown): SharedPlan['route'] | undefined {
+  if (!Array.isArray(a) || a.length < 2 || !isStr(a[1])) return undefined;
+  const summit = typeof a[2] === 'number' && typeof a[3] === 'number' ? { summit: { lat: a[2], lon: a[3] } } : {};
+  if (a[0] === 'l') return a[1] ? { line: a[1], ...summit } : undefined;
+  const layer = typeof a[0] === 'number' ? LAYERS[a[0]] : isStr(a[0]) ? a[0] : undefined;
+  return layer ? { track: { layer, featureId: a[1] }, ...summit } : undefined;
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string';
@@ -196,6 +219,7 @@ export function fromCompact(a: unknown): SharedPlan | undefined {
     ...(isStr(a[10]) ? { photo: a[10] } : {}),
     packing: Array.isArray(a[11]) ? a[11].map((x) => (typeof x === 'number' ? (PACK_WORDS[x] ?? '') : String(x))).filter(Boolean) : [],
     ...(nav ? { nav } : {}),
+    ...((route) => (route ? { route } : {}))(routeFromCompact(a[13])),
   };
 }
 

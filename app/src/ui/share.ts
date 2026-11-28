@@ -18,6 +18,8 @@ export interface SharedPlan {
   photo?: string;
   packing: string[];
   nav?: { lat: number; lon: number; label: string };
+  /** Route: catalogue line (loaded on opening) or a simplified own GPX line (encoded polyline). */
+  route?: { track?: { layer: string; featureId: string }; line?: string; summit?: { lat: number; lon: number } };
 }
 
 function toBase64Url(text: string): string {
@@ -33,7 +35,7 @@ function fromBase64Url(data: string): string {
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-export function sharedPlanFrom(s: Suggestion, dayLabel: string, packing: string[], nav?: SharedPlan['nav']): SharedPlan {
+export function sharedPlanFrom(s: Suggestion, dayLabel: string, packing: string[], nav?: SharedPlan['nav'], route?: SharedPlan['route']): SharedPlan {
   return {
     v: 1,
     name: s.candidateName,
@@ -48,6 +50,7 @@ export function sharedPlanFrom(s: Suggestion, dayLabel: string, packing: string[
     ...(s.photo ? { photo: `${s.photo.spotName} · ${s.photo.lightLabel}` } : {}),
     packing,
     ...(nav ? { nav } : {}),
+    ...(route && (route.track || route.line) ? { route } : {}),
   };
 }
 
