@@ -142,10 +142,30 @@ export function validateCandidate(v: unknown, path: string, e: Errors = new Erro
       : undefined;
   const access = v.access === 'walk' || v.access === 'lift' || v.access === 'snowshoe_trail' ? v.access : undefined;
   if (v.access !== undefined && !access) e.add(`${path}.access`, 'Zugang muss walk, lift oder snowshoe_trail sein');
-  let lift: { first: number; last: number; rideMinutes: number } | undefined;
+  let lift: Candidate['lift'];
   if (v.lift !== undefined && v.lift !== null) {
-    if (isObj(v.lift) && isNum(v.lift.first, 0, 1439) && isNum(v.lift.last, 0, 1439) && isNum(v.lift.rideMinutes, 0, 240))
-      lift = { first: v.lift.first, last: v.lift.last, rideMinutes: v.lift.rideMinutes };
+    if (isObj(v.lift) && isNum(v.lift.first, 0, 1439) && isNum(v.lift.last, 0, 1439) && isNum(v.lift.rideMinutes, 0, 240)) {
+      const isDate = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+      const periods = Array.isArray(v.lift.periods)
+        ? v.lift.periods
+            .filter((p): p is Record<string, unknown> => isObj(p) && isDate(p.from) && isDate(p.to))
+            .map((p) => ({
+              from: p.from as string,
+              to: p.to as string,
+              ...(isNum(p.first, 0, 1439) ? { first: p.first } : {}),
+              ...(isNum(p.last, 0, 1439) ? { last: p.last } : {}),
+              ...(p.closed === true ? { closed: true } : {}),
+            }))
+        : undefined;
+      lift = {
+        first: v.lift.first,
+        last: v.lift.last,
+        rideMinutes: v.lift.rideMinutes,
+        ...(periods?.length ? { periods } : {}),
+        ...(isDate(v.lift.checkedOn) ? { checkedOn: v.lift.checkedOn } : {}),
+        ...(typeof v.lift.source === 'string' ? { source: v.lift.source } : {}),
+      };
+    }
     else e.add(`${path}.lift`, 'Bergbahn braucht first, last (Minuten seit Mitternacht) und rideMinutes');
   }
   let parking: { lat: number; lon: number } | undefined;

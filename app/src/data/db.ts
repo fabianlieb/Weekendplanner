@@ -19,7 +19,7 @@ import type { TrackCacheRow } from './tracks';
 import type { TravelCacheRow } from './routing';
 import type { ProfileCacheRow } from './elevation';
 import type { ViewCacheRow } from './lakeView';
-import { SEED_PHOTO_ACCESS } from './seed';
+import { LEGACY_SEED_NOTES, SEED_LIFTS, SEED_PHOTO_ACCESS } from './seed';
 
 export interface StoredRiskEntry extends RiskEntry {
   /** `${candidateId}|${date}` — one entry per tour and day; a new tap replaces it. */
@@ -131,6 +131,26 @@ export class PlannerDB extends Dexie {
             if (fix.approachMinutes !== undefined) c.approachMinutes = fix.approachMinutes;
             if (fix.lift && !c.lift) c.lift = fix.lift;
             if (fix.note) c.note = c.note ? `${fix.note} ${c.note}` : fix.note;
+          }),
+      );
+    // Railway timetables of the start-list photo spots (read 28.11.2026). Only where no own times were
+    // entered: no times, or the assumed S10 times of version 7.
+    this.version(8)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('candidates')
+          .toCollection()
+          .modify((c: Candidate) => {
+            const hours = SEED_LIFTS[c.id];
+            if (!hours || c.access !== 'lift') return;
+            const assumed = c.lift && c.lift.first === 360 && c.lift.last === 1380 && c.lift.rideMinutes === 25 && !c.lift.periods;
+            if (c.lift && !assumed) return;
+            c.lift = hours;
+            const fix = SEED_PHOTO_ACCESS[c.id];
+            if (!fix?.note) return;
+            const own = LEGACY_SEED_NOTES.reduce((n, old) => n.replace(old, ''), c.note ?? '').trim();
+            c.note = own ? `${fix.note} ${own}` : fix.note;
           }),
       );
   }

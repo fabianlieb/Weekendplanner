@@ -27,6 +27,8 @@ interface Draft {
   liftFirst: string;
   liftLast: string;
   liftRide: string;
+  /** Timetable from the start list (seasons, revision); kept while the times above are unchanged. */
+  liftOrig?: Candidate['lift'];
   travel: Record<string, string>;
   signposted: boolean;
   eveningPossible: boolean;
@@ -80,6 +82,7 @@ function toDraft(c: Candidate | undefined, kind: CandidateKind): Draft {
     liftFirst: c?.lift ? formatTime(c.lift.first) : '',
     liftLast: c?.lift ? formatTime(c.lift.last) : '',
     liftRide: str(c?.lift?.rideMinutes),
+    ...(c?.lift ? { liftOrig: c.lift } : {}),
     travel: Object.fromEntries(Object.entries(c?.travelMinutes ?? {}).map(([k, v]) => [k, String(v)])),
     signposted: c?.signposted ?? false,
     eveningPossible: c?.eveningPossible ?? false,
@@ -129,7 +132,11 @@ function fromDraft(d: Draft): Record<string, unknown> {
         const first = clockMinutes(d.liftFirst);
         const last = clockMinutes(d.liftLast);
         const ride = num(d.liftRide);
-        return first !== undefined && last !== undefined && ride !== undefined ? { first, last, rideMinutes: ride } : undefined;
+        if (first === undefined || last === undefined || ride === undefined) return undefined;
+        const o = d.liftOrig;
+        // Unchanged times: keep the seasons of the timetable.
+        if (o && o.first === first && o.last === last && o.rideMinutes === ride) return o;
+        return { first, last, rideMinutes: ride };
       })(),
       d.kind === 'photo_spot' && d.access === 'lift',
     ),
@@ -303,6 +310,15 @@ export function CandidateEditor({ id, kind }: { id?: string; kind?: string }) {
                     <input id="c-lr" className="input" inputMode="numeric" value={d.liftRide} onChange={(e) => set({ liftRide: e.target.value })} />
                   </Field>
                 </div>
+                {d.liftOrig?.periods?.length ? (
+                  <span className="tiny muted">
+                    Fahrplan nach Saison{d.liftOrig.checkedOn ? ` (Stand ${d.liftOrig.checkedOn.split('-').reverse().join('.')}${d.liftOrig.source ? `, ${d.liftOrig.source}` : ''})` : ''}:{' '}
+                    {d.liftOrig.periods
+                      .map((p) => `${p.from.split('-').reverse().join('.')}–${p.to.split('-').reverse().join('.')} ${p.closed ? 'geschlossen' : `${formatTime(p.first ?? d.liftOrig!.first)}–${formatTime(p.last ?? d.liftOrig!.last)}`}`)
+                      .join(' · ')}
+                    . Ausserhalb dieser Daten wird der Spot nicht vorgeschlagen. Änderst du die Zeiten oben, gelten sie das ganze Jahr.
+                  </span>
+                ) : null}
                 <span className="tiny muted">
                   Parkplatz = Talstation. Ohne erste Bergfahrt und letzte Talfahrt wird der Spot nicht vorgeschlagen; bei Sonnenaufgang und -untergang fahren viele Bahnen nicht.
                 </span>

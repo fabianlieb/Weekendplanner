@@ -151,7 +151,7 @@ function photoStop(s: Pick<Suggestion, 'photo' | 'schedule'>, activityStart: num
   return `${when} Fotostopp beim Fotospot ${s.photo.spotName} ${light} um ${formatTime(s.photo.time)}`;
 }
 
-export type DescribedPlan = Pick<Suggestion, 'activity' | 'slot' | 'candidateName' | 'schedule' | 'photo' | 'overnight'>;
+export type DescribedPlan = Pick<Suggestion, 'activity' | 'slot' | 'candidateName' | 'schedule' | 'photo' | 'overnight'> & { date?: Suggestion['date'] };
 
 /** «in der Lidernenhütte SAC», «im Rifugio …»; else «in der Hütte …». */
 export function inHut(name: string): string {
@@ -190,7 +190,7 @@ export function planDescription(s: DescribedPlan, c: Candidate | undefined, lake
       const arrive = find(s.schedule, 'spot', SCHEDULE.arriveSpot);
       const lights = s.schedule.filter((i) => i.kind === (morning ? 'light_morning' : 'light_evening') || (!i.kind && Object.values(LIGHT_LABEL).includes(i.label as never)));
       const lightText = lights.map((i) => `${i.label.replace(/ am (Morgen|Abend)$/, '')} ${/Blue Hour|Golden Hour/.test(i.label) ? 'ab' : 'um'} ${formatTime(i.time)}`).join(', ');
-      const access = c ? photoAccess(c) : undefined;
+      const access = c ? photoAccess(c, s.date) : undefined;
       const walk = !access?.ok
         ? undefined
         : access.kind === 'lift'

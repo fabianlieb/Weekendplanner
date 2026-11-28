@@ -174,7 +174,19 @@ Der «Talpunkt» eines Fotospots ist nur der Bezugspunkt für die Nebelmeer-Erke
 - **Bergbahn oder Bahn:** Parkplatz = Talstation; Fussweg ab Bergstation. Im Editor erste Bergfahrt, letzte Talfahrt und Fahrzeit eintragen. Ohne diese Zeiten wird der Spot nicht vorgeschlagen («Bergbahn-Zeiten fehlen»); fährt die Bahn zur Lichtzeit nicht, ebenfalls nicht («Bergbahn fährt zur Lichtzeit nicht»). Der Zeitplan zeigt Bergfahrt und Talfahrt.
 - **Schneeschuhtrail:** die automatischen Fotospots (siehe unten).
 - **Navigation** geht nie zum Fotostandort selbst, sondern zum Parkplatz, zur Talstation, zum Trailstart oder zum Startpunkt.
-- **Startliste:** Rigi, Pilatus, Säntis, Hoher Kasten und Chäserrugg sind als Bergbahn mit Talstation eingetragen (Arth-Goldau, Kriens, Schwägalp, Brülisau, Unterwasser), ohne Fahrzeiten; der Uetliberg mit der S10 ab Zürich HB (angenommen 06:00–23:00, Fahrplan prüfen). Bereits gespeicherte Einträge der Startliste werden beim Update einmal so ergänzt (Datenbank Version 7), sofern du den Zugang nie selbst gesetzt hast; eigene Notizen bleiben.
+- **Fahrpläne nach Saison:** Bahnzeiten können Datumsbereiche haben (Saison, Revision, «vor der Saison geschlossen»). Ausserhalb der bekannten Bereiche gilt der Fahrplan als unbekannt, und der Spot wird nicht vorgeschlagen (fail closed). Im Editor stehen die Bereiche mit Stand und Quelle; änderst du die Zeiten selbst, gelten deine Zeiten das ganze Jahr.
+- **Startliste** (Fahrpläne gelesen am 28.11.2026 auf den Seiten der Bahnen bzw. search.ch – vor der Fahrt prüfen):
+
+  | Spot | Talstation | Fahrplan |
+  |---|---|---|
+  | Chäserrugg | Unterwasser | geschlossen bis 18.12.2026; 19.12.–04.04.2027 erste Bergfahrt 08:00, letzte Talfahrt 16:45 |
+  | Hoher Kasten | Brülisau | bis 28.02.2027 08:40–16:40; Revision 01.–24.03.2027; 25.03.–11.06.2027 08:00–17:00 |
+  | Säntis | Schwägalp | neue Bahn, geschlossen bis 17.12.2026; ab 18.12. 08:30–17:00 (24.12. bis 15:00); 29.05.–24.10.2027 07:30–17:30 |
+  | Rigi Kulm | Arth-Goldau | erster direkter Zug 07:30 (an 08:15), Talfahrt bis 19:00; bekannt bis 09.03.2027 |
+  | Uetliberg | Zürich HB SZU | S10 ab 06:20 (34 min), letzte Talfahrt 23:45; bekannt bis 11.12.2027 |
+  | Pilatus | Kriens | keine Zeiten gefunden – im Editor eintragen |
+
+  Folge im Winter: Sonnenaufgang ist mit keiner dieser Bahnen möglich; Sonnenuntergang mit Blue Hour nur am Rigi und am Uetliberg. Gespeicherte Einträge der Startliste erhalten die Fahrpläne beim Update (Datenbank Version 7 und 8), sofern du keine eigenen Bahnzeiten eingetragen hast; eigene Notizen bleiben.
 - Als Fotostopp bei anderen Touren dienen nur Spots zu Fuss mit plausibler Gehzeit.
 
 ### Fotospots auf Schneeschuhtrails

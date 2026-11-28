@@ -12,6 +12,85 @@ const CHECK_TRAIL_SIGNPOSTED = 'Beispiel: Signalisation und Trailöffnung vor Or
 const base = { done: false, active: true, travelMinutes: {} } as const;
 
 const LIFT_NOTE = 'Mit der Bergbahn: erste Bergfahrt und letzte Talfahrt im Editor eintragen (Fahrplan prüfen). Ohne diese Zeiten wird der Spot nicht vorgeschlagen.';
+const hm = (h: number, m = 0) => h * 60 + m;
+const CHECKED = '2026-11-28';
+
+/**
+ * Timetables read on 28.11.2026 (operators' websites, search.ch). Outside these dates the times are
+ * unknown and the spot is not suggested until they are entered again.
+ */
+export const SEED_LIFTS: Record<string, NonNullable<Candidate['lift']>> = {
+  // Standseilbahn Unterwasser–Iltios from 08:00, Luftseilbahn Iltios–Chäserrugg from 08:13, last descent 16:45.
+  // Daily from 19.12.2026; before that only on fine weekends (not planned).
+  'seed-chaeserrugg': {
+    first: hm(8),
+    last: hm(16, 45),
+    rideMinutes: 25,
+    periods: [
+      { from: '2026-11-01', to: '2026-12-18', closed: true },
+      { from: '2026-12-19', to: '2027-04-04', first: hm(8), last: hm(16, 45) },
+    ],
+    checkedOn: CHECKED,
+    source: 'chaeserrugg.ch, Öffnungszeiten Winter 2026/27',
+  },
+  // Kastenbahn every 20 min; revision 01.–24.03.2027.
+  'seed-hoher-kasten': {
+    first: hm(8, 40),
+    last: hm(16, 40),
+    rideMinutes: 8,
+    periods: [
+      { from: '2026-10-19', to: '2027-02-28', first: hm(8, 40), last: hm(16, 40) },
+      { from: '2027-03-01', to: '2027-03-24', closed: true },
+      { from: '2027-03-25', to: '2027-06-11', first: hm(8), last: hm(17) },
+    ],
+    checkedOn: CHECKED,
+    source: 'hoherkasten.ch, Fahrplan Luftseilbahn',
+  },
+  // New cable car «Säntis 2026»: closed until the opening planned for 18.12.2026, then every 30 min.
+  'seed-saentis': {
+    first: hm(8, 30),
+    last: hm(17),
+    rideMinutes: 10,
+    periods: [
+      { from: '2026-05-01', to: '2026-12-17', closed: true },
+      { from: '2026-12-24', to: '2026-12-24', first: hm(8, 30), last: hm(15) },
+      { from: '2026-12-18', to: '2027-05-28', first: hm(8, 30), last: hm(17) },
+      { from: '2027-05-29', to: '2027-10-24', first: hm(7, 30), last: hm(17, 30) },
+    ],
+    checkedOn: CHECKED,
+    source: 'saentisbahn.ch, Fahrplan (Eröffnung voraussichtlich 18.12.2026)',
+  },
+  // First direct train Arth-Goldau 07:30 → Rigi Kulm 08:15; later trains down go via Vitznau.
+  'seed-rigi': {
+    first: hm(7, 30),
+    last: hm(19),
+    rideMinutes: 45,
+    periods: [{ from: '2026-11-28', to: '2027-03-09', first: hm(7, 30), last: hm(19) }],
+    checkedOn: CHECKED,
+    source: 'search.ch, Fahrplan Arth-Goldau RB – Rigi Kulm (5.12.2026)',
+  },
+  // S10: first direct train about 06:21 from Zürich HB SZU (34 min), last down 23:45.
+  'seed-uetliberg': {
+    first: hm(6, 20),
+    last: hm(23, 45),
+    rideMinutes: 35,
+    periods: [{ from: '2026-11-28', to: '2027-12-11', first: hm(6, 20), last: hm(23, 45) }],
+    checkedOn: CHECKED,
+    source: 'search.ch, Fahrplan S10 Zürich HB SZU – Uetliberg (5.12.2026)',
+  },
+};
+
+/** Notes written by database version 7, replaced by version 8 (own text after them stays). */
+export const LEGACY_SEED_NOTES = [
+  ...['Rigi Bahn ab Arth-Goldau', 'Pilatus-Bahnen ab Kriens', 'Säntis-Schwebebahn ab Schwägalp', 'Kastenbahn ab Brülisau', 'Chäserrugg-Bahnen ab Unterwasser'].map((r) => `${r}. ${LIFT_NOTE}`),
+  'S10 ab Zürich HB (SZU) bis Uetliberg, dann zu Fuss. Angenommen: erste Fahrt 06:00, letzte Talfahrt 23:00 – Fahrplan prüfen.',
+];
+
+const liftNote = (id: string, railway: string) => {
+  const l = SEED_LIFTS[id];
+  if (!l) return `${railway}. ${LIFT_NOTE}`;
+  return `${railway}. Fahrzeiten aus dem Fahrplan (Stand 28.11.2026, ${l.source}) – vor der Fahrt prüfen.`;
+};
 
 /**
  * How the photo spots of the start list are reached: by mountain railway or train from the valley
@@ -19,18 +98,12 @@ const LIFT_NOTE = 'Mit der Bergbahn: erste Bergfahrt und letzte Talfahrt im Edit
  * device (db.ts, version 7), as long as their access was never set.
  */
 export const SEED_PHOTO_ACCESS: Record<string, Pick<Candidate, 'access' | 'parking' | 'approachMinutes' | 'lift' | 'note'>> = {
-  'seed-rigi': { access: 'lift', parking: { lat: 47.04889, lon: 8.54777 }, approachMinutes: 10, note: `Rigi Bahn ab Arth-Goldau. ${LIFT_NOTE}` },
-  'seed-pilatus': { access: 'lift', parking: { lat: 47.03075, lon: 8.2788 }, approachMinutes: 10, note: `Pilatus-Bahnen ab Kriens. ${LIFT_NOTE}` },
-  'seed-saentis': { access: 'lift', parking: { lat: 47.25666, lon: 9.31908 }, approachMinutes: 5, note: `Säntis-Schwebebahn ab Schwägalp. ${LIFT_NOTE}` },
-  'seed-hoher-kasten': { access: 'lift', parking: { lat: 47.29666, lon: 9.45771 }, approachMinutes: 5, note: `Kastenbahn ab Brülisau. ${LIFT_NOTE}` },
-  'seed-chaeserrugg': { access: 'lift', parking: { lat: 47.19477, lon: 9.30925 }, approachMinutes: 10, note: `Chäserrugg-Bahnen ab Unterwasser. ${LIFT_NOTE}` },
-  'seed-uetliberg': {
-    access: 'lift',
-    parking: { lat: 47.37655, lon: 8.5356 },
-    approachMinutes: 10,
-    lift: { first: 6 * 60, last: 23 * 60, rideMinutes: 25 },
-    note: 'S10 ab Zürich HB (SZU) bis Uetliberg, dann zu Fuss. Angenommen: erste Fahrt 06:00, letzte Talfahrt 23:00 – Fahrplan prüfen.',
-  },
+  'seed-rigi': { access: 'lift', parking: { lat: 47.04889, lon: 8.54777 }, approachMinutes: 10, lift: SEED_LIFTS['seed-rigi']!, note: liftNote('seed-rigi', 'Rigi Bahn ab Arth-Goldau') },
+  'seed-pilatus': { access: 'lift', parking: { lat: 47.03075, lon: 8.2788 }, approachMinutes: 10, note: liftNote('seed-pilatus', 'Pilatus-Bahnen ab Kriens (Fahrzeiten nicht gefunden)') },
+  'seed-saentis': { access: 'lift', parking: { lat: 47.25666, lon: 9.31908 }, approachMinutes: 5, lift: SEED_LIFTS['seed-saentis']!, note: liftNote('seed-saentis', 'Säntis-Schwebebahn ab Schwägalp') },
+  'seed-hoher-kasten': { access: 'lift', parking: { lat: 47.29666, lon: 9.45771 }, approachMinutes: 5, lift: SEED_LIFTS['seed-hoher-kasten']!, note: liftNote('seed-hoher-kasten', 'Kastenbahn ab Brülisau') },
+  'seed-chaeserrugg': { access: 'lift', parking: { lat: 47.19477, lon: 9.30925 }, approachMinutes: 10, lift: SEED_LIFTS['seed-chaeserrugg']!, note: liftNote('seed-chaeserrugg', 'Chäserrugg-Bahnen ab Unterwasser') },
+  'seed-uetliberg': { access: 'lift', parking: { lat: 47.37655, lon: 8.5356 }, approachMinutes: 10, lift: SEED_LIFTS['seed-uetliberg']!, note: liftNote('seed-uetliberg', 'S10 ab Zürich HB (SZU) bis Uetliberg, dann zu Fuss') },
 };
 
 export const SEED_CANDIDATES: Candidate[] = [

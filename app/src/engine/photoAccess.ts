@@ -8,7 +8,7 @@
 // - Signposted snowshoe trail: walking time along the trail (catalogue).
 
 import { THRESHOLDS } from './thresholds';
-import type { Candidate, ExclusionReason, GeoPoint } from './types';
+import type { Candidate, ExclusionReason, GeoPoint, IsoDate, LiftHours } from './types';
 import { haversineKm } from './util';
 
 const T = THRESHOLDS.photoAccess;
@@ -26,11 +26,24 @@ export function winterWalkMinutes(from: Pick<GeoPoint, 'lat' | 'lon'> & { elevat
   return Math.round(Math.max(flat, up) + Math.min(flat, up) / 2);
 }
 
-export function photoAccess(c: Pick<Candidate, 'access' | 'lift' | 'approachMinutes' | 'parking' | 'valley' | 'summit'>): PhotoAccess {
+/** Hours on a date: from the matching period, else the plain hours; unknown outside known periods. */
+export function liftHoursOn(lift: LiftHours, date: IsoDate | undefined): { first: number; last: number } | 'closed' | 'unknown' {
+  if (!lift.periods?.length) return { first: lift.first, last: lift.last };
+  if (!date) return 'unknown';
+  const p = lift.periods.find((x) => x.from <= date && date <= x.to);
+  if (!p) return 'unknown';
+  if (p.closed) return 'closed';
+  return { first: p.first ?? lift.first, last: p.last ?? lift.last };
+}
+
+export function photoAccess(c: Pick<Candidate, 'access' | 'lift' | 'approachMinutes' | 'parking' | 'valley' | 'summit'>, date?: IsoDate): PhotoAccess {
   const stored = c.approachMinutes ?? 0;
   if (c.access === 'lift') {
     if (!c.lift) return { ok: false, reason: 'lift_unknown' };
-    return { ok: true, kind: 'lift', approach: stored, ride: c.lift.rideMinutes, first: c.lift.first, last: c.lift.last };
+    const hours = liftHoursOn(c.lift, date);
+    if (hours === 'unknown') return { ok: false, reason: 'lift_unknown' };
+    if (hours === 'closed') return { ok: false, reason: 'lift_closed' };
+    return { ok: true, kind: 'lift', approach: stored, ride: c.lift.rideMinutes, first: hours.first, last: hours.last };
   }
   // A parking has no height: only the distance counts; else the valley point with its height.
   const start = c.parking ?? c.valley;

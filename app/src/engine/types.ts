@@ -149,7 +149,7 @@ export interface Candidate {
    */
   access?: 'walk' | 'lift' | 'snowshoe_trail';
   /** Mountain railway: first ascent from the valley station, last descent from the top (minutes), ride. */
-  lift?: { first: Minutes; last: Minutes; rideMinutes: number };
+  lift?: LiftHours;
   /** Photo spots: the light it is good for (open horizon towards sunrise / sunset). Default: both. */
   photoSlots?: Slot[];
   /** Manual travel time per start point id, minutes (one way, by car). */
@@ -183,6 +183,21 @@ export interface Overnight {
   approach: { id: string; name: string; elevationGain: number; durationHours: number; difficulty?: string; link?: string };
   /** Tour from the hut on day 2, back to the hut. */
   tour?: { id: string; name: string; summit: GeoPoint; elevationGain: number; durationHours: number; difficulty?: string; link?: string; track?: { layer: string; featureId: string } };
+}
+
+/** Operating hours of a mountain railway or train to a photo spot. */
+export interface LiftHours {
+  first: Minutes;
+  last: Minutes;
+  rideMinutes: number;
+  /**
+   * Hours per date range from the operator's timetable (first match wins). When given, a date outside
+   * all ranges is unknown (not suggested); `closed` = not running (revision, before the season).
+   */
+  periods?: { from: IsoDate; to: IsoDate; first?: Minutes; last?: Minutes; closed?: boolean }[];
+  /** When the timetable was read, and where. */
+  checkedOn?: IsoDate;
+  source?: string;
 }
 
 export interface RiskEntry {

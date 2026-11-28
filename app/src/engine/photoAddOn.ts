@@ -66,7 +66,7 @@ export function bestPhotoAddOn(input: PhotoAddOnInput): PhotoAddOnResult | undef
     const w = weather[spot.id];
     if (!w) continue;
     const a = astro(date, spot.summit);
-    const access = photoAccess(spot);
+    const access = photoAccess(spot, date);
     // A stop on the way: only spots on foot with a plausible walk.
     if (!access.ok || access.kind === 'lift') continue;
     const approach = access.approach;

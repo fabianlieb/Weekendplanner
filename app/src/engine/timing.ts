@@ -57,7 +57,7 @@ export function computeTiming(input: TimingInput): TimingResult {
   }
 
   if (option.activity === 'photo') {
-    const access = photoAccess(c);
+    const access = photoAccess(c, option.date);
     if (!access.ok) return { ok: false, reason: access.reason };
     const approach = access.approach;
     const ride = access.kind === 'lift' ? access.ride : 0;

@@ -52,13 +52,15 @@ describe('Zugang zum Fotospot', () => {
 
   it('by train with a timetable that fits: ride up and down are in the schedule, navigation to the valley station', () => {
     const r = evaluateOptions(only(uetliberg));
-    const morning = r.valid.find((o) => o.option.slot === 'morning' && o.option.date === SAT)!;
-    expect(morning).toBeDefined();
-    const kinds = morning.suggestion.schedule.map((i) => i.kind);
+    // first S10 at 06:20 + 35 min: too late for the blue hour in December, fine for the evening
+    expect(r.excluded.find((e) => e.slot === 'morning' && e.day === 'sat')?.reasons).toContain('lift_closed');
+    const evening = r.valid.find((o) => o.option.slot === 'evening' && o.option.date === SAT)!;
+    expect(evening).toBeDefined();
+    const kinds = evening.suggestion.schedule.map((i) => i.kind);
     expect(kinds.slice(0, 3)).toEqual(['depart', 'lift', 'spot']);
-    expect(morning.suggestion.schedule.find((i) => i.label === 'Talfahrt')).toBeDefined();
+    expect(evening.suggestion.schedule.find((i) => i.label === 'Talfahrt')).toBeDefined();
     expect(navigationTarget(uetliberg)).toEqual({ point: uetliberg.parking, label: 'Talstation' });
-    expect(planDescription(morning.suggestion, uetliberg)).toContain('Mit der Bahn hinauf (rund 25 Minuten), dann rund 10 Minuten zu Fuss');
+    expect(planDescription(evening.suggestion, uetliberg)).toContain('Mit der Bahn hinauf (rund 35 Minuten), dann rund 10 Minuten zu Fuss');
   });
 });
 
@@ -105,7 +107,8 @@ describe('Backup', () => {
     const e = new Errors();
     const c = validateCandidate({ ...uetliberg }, 'x', e);
     expect(e.list).toEqual([]);
-    expect(c).toMatchObject({ access: 'lift', lift: { first: 360, last: 1380, rideMinutes: 25 } });
+    expect(c).toMatchObject({ access: 'lift', lift: { first: 380, last: 1425, rideMinutes: 35, checkedOn: '2026-11-28' } });
+    expect(c?.lift?.periods).toEqual(uetliberg.lift!.periods);
   });
 });
 
@@ -117,5 +120,64 @@ describe('Vorabend-Check', () => {
     const r = eveningCheck(only({ ...oldChaeserrugg, access: 'lift' }), plan);
     expect(r).toMatchObject({ status: 'switch', reasonCode: 'lift_unknown' });
     if (r.status === 'switch') expect(r.reason).toMatch(/nicht erreichbar/);
+  });
+});
+
+describe('Fahrpläne der Bahnen', () => {
+  const lift = (id: string) => SEED_CANDIDATES.find((c) => c.id === id)!.lift!;
+
+  it('season and revision: closed before the season, open in it, unknown after the known timetable', async () => {
+    const { liftHoursOn } = await import('./photoAccess');
+    expect(liftHoursOn(lift('seed-chaeserrugg'), '2026-12-05')).toBe('closed');
+    expect(liftHoursOn(lift('seed-chaeserrugg'), '2026-12-26')).toEqual({ first: 480, last: 1005 });
+    expect(liftHoursOn(lift('seed-chaeserrugg'), '2027-05-01')).toBe('unknown');
+    expect(liftHoursOn(lift('seed-hoher-kasten'), '2027-03-10')).toBe('closed');
+    expect(liftHoursOn(lift('seed-hoher-kasten'), '2026-12-05')).toEqual({ first: 520, last: 1000 });
+    expect(liftHoursOn(lift('seed-saentis'), '2026-12-05')).toBe('closed');
+    expect(liftHoursOn(lift('seed-saentis'), '2026-12-24')).toEqual({ first: 510, last: 900 });
+    expect(liftHoursOn(lift('seed-saentis'), '2027-01-09')).toEqual({ first: 510, last: 1020 });
+  });
+
+  it('Chäserrugg in December: no sunrise and no sunset with the railway', () => {
+    const c = { ...SEED_CANDIDATES.find((x) => x.id === 'seed-chaeserrugg')!, travelMinutes: { home: 80 } };
+    const r = evaluateOptions(only(c));
+    expect(r.valid).toHaveLength(0);
+    expect(r.excluded.every((e) => e.reasons.includes('lift_closed'))).toBe(true);
+  });
+
+  it('stored spots get the timetables, own times stay', async () => {
+    const name = `migrate8-${Math.random()}`;
+    const old = new Dexie(name);
+    old.version(7).stores({
+      settings: 'key',
+      candidates: 'id, kind, done, active',
+      riskEntries: 'key, candidateId, date',
+      feedback: 'weekend',
+      weekendPlans: 'weekend',
+      weatherCache: 'key, fetchedAt',
+      catalogState: 'id',
+      imageCache: 'id',
+      trackCache: 'id',
+      travelCache: 'id',
+      profileCache: 'id',
+      viewCache: 'id',
+    });
+    await old.open();
+    await old.table('candidates').bulkPut([
+      { ...oldChaeserrugg, access: 'lift', note: 'Chäserrugg-Bahnen ab Unterwasser. Mit der Bergbahn: erste Bergfahrt und letzte Talfahrt im Editor eintragen (Fahrplan prüfen). Ohne diese Zeiten wird der Spot nicht vorgeschlagen. Eigene Notiz' },
+      { ...oldChaeserrugg, id: 'seed-uetliberg', access: 'lift', lift: { first: 360, last: 1380, rideMinutes: 25 } },
+      { ...oldChaeserrugg, id: 'seed-hoher-kasten', access: 'lift', lift: { first: 500, last: 990, rideMinutes: 8 } },
+    ]);
+    old.close();
+    const db = new PlannerDB(name);
+    await db.open();
+    const c = (await db.candidates.get('seed-chaeserrugg'))!;
+    expect(c.lift?.periods?.length).toBeGreaterThan(0);
+    expect(c.note).toMatch(/^Chäserrugg-Bahnen ab Unterwasser\. Fahrzeiten aus dem Fahrplan \(Stand 28\.11\.2026.*Eigene Notiz$/);
+    expect(c.note).not.toContain('im Editor eintragen');
+    expect((await db.candidates.get('seed-uetliberg'))!.lift).toMatchObject({ first: 380, rideMinutes: 35 });
+    expect((await db.candidates.get('seed-hoher-kasten'))!.lift).toEqual({ first: 500, last: 990, rideMinutes: 8 });
+    db.close();
+    await db.delete();
   });
 });
