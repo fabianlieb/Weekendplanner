@@ -1,5 +1,6 @@
 // Titles that say what it is and roughly how long: «Skitag Savognin», «Kurze Skitour Oberbogme»,
-// «Schneeschuhwanderung Furggelen», «Morgenwanderung Rigi Kulm»; plus «ca. 5 h vor Ort».
+// «Schneeschuhwanderung Furggelen», «Morgenwanderung Rigi Kulm», «Zweitages-Skitour Lidernenhütte SAC und
+// Spilauer Stock»; plus «ca. 5 h vor Ort» or «2 Tage».
 
 import type { ScheduleItem, Suggestion } from '../engine/types';
 
@@ -8,7 +9,8 @@ import type { ScheduleItem, Suggestion } from '../engine/types';
  * the return home. A photo stop on the way (Ski + Foto, Schneeschuh + Foto) does not count.
  */
 export function activityHours(schedule: readonly ScheduleItem[], activity?: Suggestion['activity']): number | undefined {
-  if (schedule.length < 3) return undefined;
+  // Two-day plans (times run on into the next day) have no single duration.
+  if (schedule.length < 3 || schedule.some((i) => i.time >= 24 * 60)) return undefined;
   const isTravel = (i: ScheduleItem, edge: 'start' | 'end') =>
     i.kind ? (edge === 'start' ? i.kind === 'depart' : i.kind === 'home') : edge === 'start' ? /^Abfahrt (?!ins)/.test(i.label) : /^Ankunft (?!am Fotospot|Fotospot)/.test(i.label);
   const photoStop = (i: ScheduleItem) => activity !== undefined && activity !== 'photo' && (i.kind === 'spot' || i.kind === 'photo');
@@ -23,9 +25,15 @@ export function hoursText(h: number | undefined): string | undefined {
   return h === undefined ? undefined : `ca. ${String(h).replace('.', ',')} h`;
 }
 
+/** «ca. 5 h», or «2 Tage» for a plan with a night in a hut. */
+export function durationText(s: Pick<Suggestion, 'schedule' | 'activity' | 'overnight'>): string | undefined {
+  return s.overnight ? '2 Tage' : hoursText(activityHours(s.schedule, s.activity));
+}
+
 /** What it is, by sport, time of day and length. */
-export function kindLabel(s: Pick<Suggestion, 'activity' | 'slot'>, hours: number | undefined): string {
+export function kindLabel(s: Pick<Suggestion, 'activity' | 'slot'> & { overnight?: unknown }, hours: number | undefined): string {
   const h = hours ?? 0;
+  if (s.overnight) return s.activity === 'snowshoe' ? 'Zweitages-Schneeschuhtour' : 'Zweitages-Skitour';
   switch (s.activity) {
     case 'ski':
       return hours !== undefined && h < 5 ? 'Halber Skitag' : 'Skitag';
@@ -54,6 +62,6 @@ export function placeName(name: string, activity: Suggestion['activity']): strin
 }
 
 /** «Skitag Savognin» */
-export function suggestionTitle(s: Pick<Suggestion, 'activity' | 'slot' | 'candidateName' | 'schedule'>): string {
+export function suggestionTitle(s: Pick<Suggestion, 'activity' | 'slot' | 'candidateName' | 'schedule' | 'overnight'>): string {
   return `${kindLabel(s, activityHours(s.schedule, s.activity))} ${placeName(s.candidateName, s.activity)}`;
 }

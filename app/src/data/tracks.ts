@@ -83,6 +83,20 @@ export async function fetchCatalogTrack(ref: NonNullable<Candidate['track']>, so
   return lines.length ? { lines: thin(lines), source } : undefined;
 }
 
+/**
+ * Track drawn and profiled from the start: if the line ends nearer to `from` (the valley, or the hut
+ * for a tour from it) than it begins, it is turned round. Route lines from geo.admin.ch have no fixed
+ * direction.
+ */
+export function orientTrack(track: Track, from: { lat: number; lon: number }): Track {
+  const first = track.lines[0]?.[0];
+  const last = track.lines.at(-1)?.at(-1);
+  if (!first || !last) return track;
+  const d = ([lat, lon]: LatLonPoint) => (lat - from.lat) ** 2 + ((lon - from.lon) * Math.cos((from.lat * Math.PI) / 180)) ** 2;
+  if (d(last) >= d(first)) return track;
+  return { ...track, lines: [...track.lines].reverse().map((l) => [...l].reverse()) };
+}
+
 /** Track of a place: own GPX first, else the catalogue route line (cached). Undefined = none. */
 export async function loadTrack(db: PlannerDB, c: Candidate, now: Date = new Date(), fetchFn?: Fetch): Promise<Track | undefined> {
   if (c.gpx) {

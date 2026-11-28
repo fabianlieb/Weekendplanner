@@ -11,6 +11,7 @@ import { googleMapsUrl, navigationTarget, swisstopoUrl } from '../geo';
 import { StarIcon } from '../icons';
 import { navigate } from '../router';
 import { catalogMeta } from './CatalogBrowser';
+import { inHut } from '../description';
 
 export function CatalogDetail({ id }: { id: string }) {
   const db = getDb();
@@ -52,14 +53,20 @@ export function CatalogDetail({ id }: { id: string }) {
 
       <Section title="Eckdaten">
         <span className="small">
-          Start {c.valley.elevation} m · Ziel {c.summit.elevation} m{c.elevationGain ? ` · ${c.elevationGain} Hm` : ''} · ca. {c.durationHours} h
+          Start {c.valley.elevation} m · Ziel {c.summit.elevation} m{c.elevationGain ? ` · ${c.elevationGain} Hm` : ''} · {c.overnight ? '2 Tage' : `ca. ${c.durationHours} h`}
         </span>
+        {c.overnight && (
+          <span className="small">
+            Übernachtung {inHut(c.overnight.hut.name)} ({c.overnight.hut.elevation} m) · Zustieg: {c.overnight.approach.name}
+            {c.overnight.tour ? ` · Sonntag: ${c.overnight.tour.name}` : ''}
+          </span>
+        )}
         {c.difficulty && <span className="small">Schwierigkeit: {c.difficulty}</span>}
         {c.note && <span className="small muted">{c.note}</span>}
         <div className="row-wrap">
           {c.link && (
             <a className="btn" href={c.link} target="_blank" rel="noreferrer">
-              {c.source?.includes('SAC') ? 'SAC-Tourenportal' : c.source?.includes('SchweizMobil') ? 'SchweizMobil' : 'Link'}
+              {c.overnight ? 'Hütte (SAC)' : c.source?.includes('SAC') ? 'SAC-Tourenportal' : c.source?.includes('SchweizMobil') ? 'SchweizMobil' : 'Link'}
             </a>
           )}
           <a className="btn" href={swisstopoUrl(c.summit)} target="_blank" rel="noreferrer">

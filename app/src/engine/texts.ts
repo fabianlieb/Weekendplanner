@@ -140,7 +140,17 @@ export const SCHEDULE = {
   arriveSpot: 'Ankunft am Fotospot',
   arrivePhotoSpot: (spot: string) => `Ankunft Fotospot ${spot}`,
   photo: (label: string) => label,
+  startToHut: 'Start Aufstieg zur Hütte',
+  hutArrival: (hut: string) => `Ankunft ${hut}, Übernachtung`,
+  hutSunrise: 'Sonnenaufgang bei der Hütte',
+  startFromHut: 'Start Tour ab Hütte',
+  backAtHut: 'Zurück bei der Hütte',
+  downSki: 'Abfahrt ins Tal',
+  downWalk: 'Abstieg ins Tal',
 } as const;
+
+/** «Skitour mit Übernachtung» */
+export const OVERNIGHT_LABEL = (activity: Activity) => `${ACTIVITY_LABEL[activity]} mit Übernachtung`;
 
 export const PLAN_B_REASON = {
   avalanche: 'falls das Lawinenrisiko steigt',

@@ -159,6 +159,19 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 - **Höhenprofil:** Unter der Routenkarte zeigt die App das Höhenprofil aus dem swisstopo-Höhenmodell (Höhendienst api3.geo.admin.ch, swissALTI3D) mit Aufstieg, Abstieg, höchstem Punkt und Länge. Einmal geladen, bleibt es 180 Tage im Gerät; ohne Daten erscheint nichts.
 - **Route in der Karten-App öffnen:** Bei Katalog-Routen öffnen die Knöpfe «swisstopo» und «Guru Maps» die Route direkt in der jeweiligen App. Beide Apps laden die GPX-Datei von einer öffentlichen Adresse; deshalb erzeugt `npm run build` (Schritt `scripts/build-gpx.mjs`) aus `scripts/route-lines.json` eine GPX-Datei pro Route unter `catalog/gpx/` (rund 44 MB, wird mit der App auf GitHub Pages veröffentlicht, aber nicht vorgeladen). Links: swisstopo `https://swisstopo.app/u/<GPX-URL in Base64>` (offizieller Routen-Link), Guru Maps `guru://open?url=<GPX-URL>`. Eine eigene GPX-Datei hat keine öffentliche Adresse: «GPX teilen» und im Teilen-Menü die App wählen.
 
+### Hütten mit Übernachtung (zwei Tage)
+
+Sind Samstag **und** Sonntag frei (Zeitbudget nicht «frei»), schlägt die App auch Zweitagestouren mit einer Nacht in einer Hütte vor, etwa «Zweitages-Skitour Lidernenhütte SAC und Spilauer Stock»: Samstag Anreise und Aufstieg zur Hütte, Sonntag eine Tour ab der Hütte (falls vorhanden) und Abstieg bzw. Abfahrt ins Tal auf dem Zustieg.
+
+- **Daten:** `node scripts/build-huts.mjs` (läuft nach dem Katalog, monatlich im Workflow) lädt die swisstopo-Ebene «Unterkünfte Winter» (`ch.swisstopo.unterkuenfte-winter`, Name, Lage, Link zur SAC-Hüttenseite) und sucht im Katalog pro Hütte und Sportart den **leichtesten Zustieg** (Ziel = Hütte, oberes Ende bei der Hütte) und die **leichteste Tour ab der Hütte** («Von der …hütte», nahe der Hütte beginnend, um 600 Hm). Ergebnis: `public/catalog/huts.json` (147 Hütten). Die App setzt daraus die Zweitageseinträge zusammen (`src/data/huts.ts`).
+- **Planung:** Samstag wie eine Tagestour bis zur Hütte, vor Einbruch der Dunkelheit und im Zeitbudget des Samstags. Sonntag Start ab Hütte frühestens 07:00 und höchstens 30 min vor Sonnenaufgang, Tour, 30 min Pause, Abstieg, Heimreise im Zeitbudget des Sonntags und vor Einbruch der Dunkelheit. Der Zeitplan zeigt beide Tage mit Überschrift; Zeiten am Sonntag zählen intern ab Samstag weiter (So 08:00 = 1920 min).
+- **Wetter:** beide Tage werden bewertet, der schwächere zählt; Sturm an einem der Tage schliesst aus.
+- **Kondition:** zählt der strengere der beiden Tage (Samstag Zustieg, Sonntag Tour plus Abstieg), nicht die Summe.
+- **Lawinenrisiko:** wie bei jeder Tour, mit dem **schwierigeren Grad** von Zustieg und Tour und den steileren Hangklassen; ohne Grad und ohne Steilheit unbekannt = nicht vorgeschlagen. Der Detailplan erinnert daran, am Samstagabend in der Hütte Bulletin und Wetter für Sonntag zu prüfen.
+- **Auswahl:** eigener Anteil im Pool (10 Hütten), und die beste Hüttentour ersetzt den schwächsten der drei Vorschläge, wenn sie höchstens 10 Punkte schlechter ist (`THRESHOLDS.selection.overnightTolerance`).
+- **Detailplan:** Abschnitt «Hütte» mit Links zur SAC-Hüttenseite, zum Zustieg und zur Tour, Hinweis auf Bewartung, Winterraum und Reservation; GPS-Track und Höhenprofil getrennt für Zustieg (Samstag) und Tour (Sonntag). Packliste zusätzlich mit Hüttenschlafsack, Bargeld oder Twint, Ersatzwäsche und Ohrstöpseln.
+- **Grenzen:** Ob eine Hütte im Winter bewartet ist, weiss die App nicht. Es gibt keine Reservation aus der App. Zustieg und Abstieg laufen über dieselbe Route.
+
 ### Was gemacht wird (Kurzbeschreibung)
 
 Im Detailplan steht zwischen Wetter und Zeitplan in ein bis zwei Sätzen, was ansteht, zum Beispiel «Morgenwanderung zum Chäserrugg (2262 m) mit Fotostopp im Morgenlicht und Aussicht auf den Walensee. Rund 15 Minuten Fussweg, am Spot um 07:05; Blue Hour ab 07:20, Sonnenaufgang um 07:52.» Bei Touren: Start und Ziel aus dem Routennamen, Höhenmeter, SAC-Grad, Gipfelzeit, Rückkehr und ein allfälliger Fotostopp.
@@ -430,6 +443,7 @@ app/
 - **Sonne & Mond:** lokal mit [suncalc](https://github.com/mourner/suncalc).
 - **Karten:** Links auf [map.geo.admin.ch](https://map.geo.admin.ch) (swisstopo).
 - **Bilder:** Wikipedia (de/fr/it/en), Wikidata, Wikimedia Commons – Lizenz und Urheber pro Bild im Detailplan.
+- **Hütten:** swisstopo «Unterkünfte Winter» (© swisstopo / SAC), Links auf die SAC-Hüttenseiten.
 - **Seen und Sichtlinie:** swisstopo swissNAMES3D (Seenamen und -flächen), swissALTI3D über den Profil- und Höhendienst von api3.geo.admin.ch.
 - **Routenlinien:** geo.admin.ch (© swisstopo / SAC, ASTRA / SchweizMobil).
 - **Schrift:** Inter (SIL Open Font License), lokal eingebunden.

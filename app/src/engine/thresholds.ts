@@ -28,6 +28,11 @@ export const THRESHOLDS = {
     eveningStartAfterSunset: 30,
     /** Share of a tour's duration spent ascending. */
     ascentShare: 0.65,
+    /** Two-day hut plans: earliest start from the hut on day 2, and not more than this before sunrise. */
+    hutStartEarliest: 7 * 60,
+    hutStartBeforeSunrise: 30,
+    /** Break at the hut between the tour and the way down (pack up, drink), minutes. */
+    hutBreakMinutes: 30,
     /** Minutes at the photo spot before the light event (setting up). */
     photoSetupMinutes: 20,
     /** Buffer added between parking and start, minutes. */
@@ -250,6 +255,8 @@ export const THRESHOLDS = {
     targetNew: 1,
     /** A new option may replace a proven one if it is at most this many points worse. */
     mixTolerance: 15,
+    /** A two-day hut plan replaces the weakest suggestion if it is at most this many points worse. */
+    overnightTolerance: 10,
     /** Plan B bonus when it does not depend on the avalanche rating while suggestion 1 does. */
     planBIndependenceBonus: 20,
     /** Same day if suggestion 1 depends on the avalanche rating, else another day. */

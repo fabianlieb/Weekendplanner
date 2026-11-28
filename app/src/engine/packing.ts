@@ -11,7 +11,10 @@ const BASE: Record<Activity, string[]> = {
 
 const ALWAYS = ['Handy geladen', 'Sonnencreme', 'Thermosflasche', 'Proviant'];
 
-export function packingList(s: Pick<Suggestion, 'activity' | 'slot' | 'photo' | 'avalancheDependent'>, candidate?: Pick<Candidate, 'packing'>): string[] {
+/** Night in a hut. */
+const HUT = ['Hüttenschlafsack', 'Bargeld oder Twint für die Hütte', 'Ersatzwäsche', 'Ohrstöpsel', 'Stirnlampe'];
+
+export function packingList(s: Pick<Suggestion, 'activity' | 'slot' | 'photo' | 'avalancheDependent' | 'overnight'>, candidate?: Pick<Candidate, 'packing'>): string[] {
   const items: string[] = [...BASE[s.activity]];
   // Unsignposted snowshoe tours are in avalanche terrain.
   if (s.activity === 'snowshoe' && s.avalancheDependent) items.unshift('LVS', 'Sonde', 'Schaufel');
@@ -19,6 +22,7 @@ export function packingList(s: Pick<Suggestion, 'activity' | 'slot' | 'photo' | 
   if (s.slot !== 'day' || s.photo) items.push('Stirnlampe');
   if (s.photo && s.activity !== 'photo') items.push('Kamera', 'Stativ', 'Ersatzakku');
   if (s.activity === 'ski_tour') items.push('Stirnlampe');
+  if (s.overnight) items.push(...HUT);
   items.push(...ALWAYS);
   if (s.activity !== 'ski') items.push('Karte oder GPX auf dem Handy');
   items.push(...(candidate?.packing ?? []));

@@ -9,8 +9,8 @@ import { travelFor } from './travel';
 import type { Activity, Candidate, CandidateKind, DayForm, Feedback, Profile, StartPoint } from './types';
 import { haversineKm } from './util';
 
-/** Catalogue entries per kind that get weather and are evaluated. */
-export const POOL_CAP: Record<CandidateKind, number> = { ski_tour: 40, snowshoe_trail: 30, ski_resort: 15, photo_spot: 20 };
+/** Catalogue entries per kind that get weather and are evaluated; two-day hut plans have their own share. */
+export const POOL_CAP: Record<CandidateKind | 'overnight', number> = { ski_tour: 40, snowshoe_trail: 30, ski_resort: 15, photo_spot: 20, overnight: 10 };
 /** A catalogue entry with the same kind and a summit closer than this to an own entry is a duplicate. */
 export const DUPLICATE_KM = 1;
 /** Travel slack (minutes) for the estimate-based pre-filter (the engine checks exactly later). */
@@ -38,7 +38,7 @@ export function selectPool(input: PoolInput): Candidate[] {
   const { own, catalog, profile, startPoint } = input;
   const cap = capacity(profile, input.dayForm, input.feedback ?? []);
   const maxTravel = input.maxTravelHours * 60 + TRAVEL_SLACK;
-  const byKind = new Map<CandidateKind, { c: Candidate; travel: number }[]>();
+  const byKind = new Map<CandidateKind | 'overnight', { c: Candidate; travel: number }[]>();
   const forced: Candidate[] = [];
 
   for (const c of catalog) {
@@ -53,9 +53,10 @@ export function selectPool(input: PoolInput): Candidate[] {
     if (exceedsCapacity(c, cap)) continue;
     const travel = startPoint ? travelFor(c, startPoint).minutes : 0;
     if (travel > maxTravel) continue;
-    const list = byKind.get(c.kind) ?? [];
+    const key = c.overnight ? 'overnight' : c.kind;
+    const list = byKind.get(key) ?? [];
     list.push({ c, travel });
-    byKind.set(c.kind, list);
+    byKind.set(key, list);
   }
 
   const picked: Candidate[] = [];

@@ -150,7 +150,30 @@ function photoStop(s: Pick<Suggestion, 'photo' | 'schedule'>, activityStart: num
   return `${when} Fotostopp beim Fotospot ${s.photo.spotName} ${light} um ${formatTime(s.photo.time)}`;
 }
 
-export type DescribedPlan = Pick<Suggestion, 'activity' | 'slot' | 'candidateName' | 'schedule' | 'photo'>;
+export type DescribedPlan = Pick<Suggestion, 'activity' | 'slot' | 'candidateName' | 'schedule' | 'photo' | 'overnight'>;
+
+/** «in der Lidernenhütte SAC», «im Rifugio …»; else «in der Hütte …». */
+export function inHut(name: string): string {
+  const g = placeGender(name);
+  return g === 'f' ? `in der ${name}` : g ? `im ${name}` : `in der Hütte ${name}`;
+}
+
+/** Two days: «Skitour mit Übernachtung in der Lidernenhütte SAC (1727 m): Samstag Aufstieg von …, Sonntag …». */
+function overnightDescription(s: DescribedPlan, c: Candidate, view: string | undefined): string {
+  const o = c.overnight!;
+  const ski = s.activity === 'ski_tour';
+  const way = routePhrase(routeParts(o.approach.name).route).before;
+  const tourPlace = o.tour ? routeParts(o.tour.name).place : undefined;
+  const sunday = tourPlace ? `Sonntag ${destination(tourPlace)}${metres(o.tour?.summit.elevation)} und ${ski ? 'Abfahrt' : 'Abstieg'} ins Tal` : `Sonntag ${ski ? 'Abfahrt' : 'Abstieg'} ins Tal`;
+  const first = `${ski ? 'Skitour' : 'Schneeschuhtour'} mit Übernachtung ${inHut(o.hut.name)}${metres(o.hut.elevation)}: Samstag Aufstieg${way ? ` ${way}` : ''}, ${sunday}${view ? `, mit ${view}` : ''}`;
+  const hut = find(s.schedule, 'hut');
+  const top = find(s.schedule, 'summit', SCHEDULE.summit);
+  const end = find(s.schedule, 'end', SCHEDULE.endTour);
+  const grade = (d: string | undefined) => (d ? ` (${d})` : '');
+  const sat = join([`Samstag ${o.approach.elevationGain} Hm ab ${c.valley.elevation} m${grade(o.approach.difficulty)}`, hut && `an der Hütte gegen ${at(hut)}`]);
+  const sun = join([o.tour && `Sonntag ${o.tour.elevationGain} Hm${grade(o.tour.difficulty)}`, top && `Gipfel gegen ${at(top)}`, end && `zurück im Tal um ${at(end)}`]);
+  return join([sentence(first), sentence(join([sat, sun], '; '))], ' ');
+}
 
 /** Plan description: what, where (and what you see), then the key numbers and times. */
 export function planDescription(s: DescribedPlan, c: Candidate | undefined, lakes: readonly string[] = []): string {
@@ -181,6 +204,7 @@ export function planDescription(s: DescribedPlan, c: Candidate | undefined, lake
     }
     case 'ski_tour':
     case 'snowshoe': {
+      if (s.overnight && c?.overnight) return overnightDescription(s, c, view);
       const trail = s.activity === 'snowshoe' && c?.signposted;
       const start = find(s.schedule, s.activity === 'ski_tour' ? 'ascent' : 'trail', s.activity === 'ski_tour' ? SCHEDULE.startAscent : SCHEDULE.startTrail);
       const top = find(s.schedule, 'summit', SCHEDULE.summit);

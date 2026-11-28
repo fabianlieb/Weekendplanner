@@ -34,11 +34,20 @@ export function capacity(
   };
 }
 
-/** Relative load 0…n of a tour or trail against the capacity (max of elevation and time). */
+/**
+ * Relative load 0…n of a tour or trail against the capacity (max of elevation and time).
+ * Two-day hut plans: the harder of the two days (day 1 up to the hut, day 2 tour and way down).
+ */
 export function load(c: Candidate, cap: Capacity): number {
-  const gain = (c.elevationGain ?? 0) / Math.max(1, cap.maxElevationGain);
-  const hours = c.durationHours / Math.max(0.1, cap.maxHours);
-  return Math.max(gain, hours);
+  const rel = (gain: number, hours: number) => Math.max(gain / Math.max(1, cap.maxElevationGain), hours / Math.max(0.1, cap.maxHours));
+  const o = c.overnight;
+  if (o) {
+    const share = THRESHOLDS.time.ascentShare;
+    const day1 = rel(o.approach.elevationGain, o.approach.durationHours * share);
+    const day2 = rel(o.tour?.elevationGain ?? 0, (o.tour?.durationHours ?? 0) + o.approach.durationHours * (1 - share));
+    return Math.max(day1, day2);
+  }
+  return rel(c.elevationGain ?? 0, c.durationHours);
 }
 
 /** True if a tour or trail exceeds the adjusted capacity. */

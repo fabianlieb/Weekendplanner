@@ -660,6 +660,20 @@ button.card {
   border-bottom: 0;
 }
 
+/* Day heading in a two-day schedule */
+.schedule li.schedule-day {
+  padding: 14px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.schedule li.schedule-day:first-child {
+  padding-top: 0;
+}
+
 .schedule .time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

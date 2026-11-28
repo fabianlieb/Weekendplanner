@@ -33,6 +33,7 @@ const BY_KIND: Record<NonNullable<ScheduleItem['kind']>, MiniIconName> = {
   light_morning: 'sunrise',
   light_evening: 'sunset',
   photo: 'camera',
+  hut: 'hut',
 };
 
 /** Symbol for a schedule line; plans stored before `kind` existed get one from the wording. */

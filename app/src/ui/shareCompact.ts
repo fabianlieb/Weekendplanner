@@ -55,6 +55,10 @@ export const PACK_WORDS = [
   'Stirnlampe',
   'Ersatzakku',
   'Karte oder GPX auf dem Handy',
+  'Hüttenschlafsack',
+  'Bargeld oder Twint für die Hütte',
+  'Ersatzwäsche',
+  'Ohrstöpsel',
 ] as const;
 
 const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];

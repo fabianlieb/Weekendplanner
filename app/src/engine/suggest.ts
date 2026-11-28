@@ -2,15 +2,15 @@
 
 import { computeAstroDay } from './astro';
 import { evaluateConditions } from './conditions';
-import { capacity, exceedsCapacity, fitScore } from './fit';
+import { capacity, exceedsCapacity, fitScore, type Capacity } from './fit';
 import { bestPhotoAddOn } from './photoAddOn';
 import { buildReasons } from './reasons';
 import { buildRiskInfo, needsAvalancheRating, resolveRisk, riskDecision } from './risk';
-import { buildSchedule } from './schedule';
-import { PLAN_B_REASON, REASON, activityLabel } from './texts';
+import { buildOvernightSchedule, buildSchedule } from './schedule';
+import { OVERNIGHT_LABEL, PLAN_B_REASON, REASON, activityLabel } from './texts';
 import { THRESHOLDS } from './thresholds';
 import { levelFor, tooDifficult } from './profile';
-import { computeTiming } from './timing';
+import { computeOvernightTiming, computeTiming } from './timing';
 import { preferenceBonus, type Preferences } from './preferences';
 import { snowTooLow, type SnowObservation } from './snow';
 import type { SlfDanger } from './slf';
@@ -34,7 +34,9 @@ import type {
   PlanB,
   Profile,
   RiskEntry,
+  RiskStatus,
   Slot,
+  StartPoint,
   Suggestion,
   SuggestionResult,
   WeekendInput,
@@ -149,6 +151,13 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
     else if (travel.minutes > input.maxTravelHours * 60) base.push('travel_too_long');
     if (exceedsCapacity(c, cap)) base.push('fitness');
 
+    if (c.overnight) {
+      const r = evaluateOvernight({ ctx, c, activity, base, riskStatus, travel, startPoint, cap, sat: weekend.sat, sun: weekend.sun, evaluated: days.includes('sat'), astro });
+      if (r && 'reasons' in r) excluded.push(r);
+      else if (r) valid.push(r);
+      continue;
+    }
+
     for (const day of days) {
       const date = weekend[day] as IsoDate;
       for (const slot of slotsFor(c)) {
@@ -258,6 +267,109 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
   return { valid, excluded };
 }
 
+/**
+ * Two days with a night in a hut: Saturday up to the hut, Sunday the tour from the hut and down.
+ * Both days need their time budget, weather and daylight; the risk is the candidate's (worse grade of
+ * approach and tour). The weaker day's weather counts. Undefined when Saturday is not evaluated.
+ */
+function evaluateOvernight(a: {
+  ctx: EngineContext;
+  c: Candidate;
+  activity: Activity;
+  base: readonly ExclusionReason[];
+  riskStatus: RiskStatus;
+  travel: ReturnType<typeof travelFor> | undefined;
+  startPoint: StartPoint | undefined;
+  cap: Capacity;
+  sat: IsoDate | undefined;
+  sun: IsoDate | undefined;
+  evaluated: boolean;
+  astro: AstroFn;
+}): ScoredOption | Exclusion | undefined {
+  const { ctx, c, activity, travel, startPoint, cap, sat, sun, astro } = a;
+  const o = c.overnight;
+  if (!o || !a.evaluated || !sat || !sun) return undefined;
+  const { profile, input } = ctx;
+  const option: Option = { candidate: c, activity, day: 'sat', date: sat, slot: 'day' };
+  const reasons = [...a.base];
+  if (input.budget.sat === 'free' || input.budget.sun === 'free') reasons.push('day_free');
+
+  const w = ctx.weather[c.id];
+  const hasWeather = !!w && !!w.summit[sat] && !!w.valley[sat] && !!w.summit[sun] && !!w.valley[sun];
+  if (!hasWeather) reasons.push('weather_missing');
+
+  const hut = { lat: o.hut.lat, lon: o.hut.lon, elevation: o.hut.elevation };
+  const astroHut2 = astro(sun, hut);
+  const timingResult =
+    travel && input.budget.sat !== 'free' && input.budget.sun !== 'free'
+      ? computeOvernightTiming({ candidate: c, travelMinutes: travel.minutes, budgets: [input.budget.sat, input.budget.sun], earliestStart: profile.earliestStart, astro: [astro(sat, c.valley), astroHut2] })
+      : undefined;
+  if (timingResult && !timingResult.ok) reasons.push(timingResult.reason);
+  const timing = timingResult?.ok ? timingResult.timing : undefined;
+
+  const days = timing && w && hasWeather
+    ? [
+        { date: sat, window: timing.window, astro: astro(sat, c.summit) },
+        { date: sun, window: timing.window2, astro: astro(sun, c.summit) },
+      ].map((d) => ({ ...d, cond: evaluateConditions({ candidate: c, activity, slot: 'day', date: d.date, weather: w, astro: d.astro, window: d.window }) }))
+    : undefined;
+  const weaker = days?.every((d) => d.cond) ? [...days].sort((x, y) => x.cond!.score - y.cond!.score)[0] : undefined;
+  const cond = weaker?.cond;
+  if (timing && hasWeather) {
+    if (!cond) reasons.push('weather_missing');
+    else if (days?.some((d) => d.cond?.knockout)) reasons.push('weather_knockout');
+    else if (cond.score < THRESHOLDS.scoring.minConditionScore) reasons.push('conditions_poor');
+  }
+
+  if (reasons.length > 0 || !timing || !cond || !weaker || !travel || !startPoint) {
+    const unique = [...new Set(reasons)];
+    const onlyColour = unique.length > 0 && unique.every((r) => r === 'risk_unknown' || r === 'risk_stale');
+    const potential = onlyColour && cond ? Math.round(THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fitScore(c, cap, input.dayForm)) : undefined;
+    return { candidateId: c.id, day: 'sat', slot: 'day', reasons: unique.length ? unique : ['weather_missing'], ...(potential !== undefined ? { potential } : {}) };
+  }
+
+  const risk = buildRiskInfo(c, a.riskStatus, sat, ctx.slf?.[c.id]);
+  const ws = w ? weatherSummary({ candidate: c, weather: w, date: weaker.date, window: weaker.window, slot: 'day', astro: weaker.astro }) : undefined;
+  const fit = fitScore(c, cap, input.dayForm);
+  const riskPenalty = risk.color ? THRESHOLDS.scoring.riskPenalty[risk.color] : 0;
+  const learned = preferenceBonus(ctx.preferences, c.id, activity);
+  const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned;
+  const snow = ctx.snow?.[c.id];
+
+  const suggestion: Suggestion = {
+    id: `${c.id}:${sat}:day`,
+    candidateId: c.id,
+    candidateName: c.name,
+    ...(c.region ? { region: c.region } : {}),
+    activity,
+    activityLabel: OVERNIGHT_LABEL(activity),
+    day: 'sat',
+    date: sat,
+    slot: 'day',
+    score: Math.round(total),
+    conditionScore: Math.round(cond.score),
+    fitScore: Math.round(fit),
+    sub: Object.fromEntries(Object.entries(cond.sub).map(([k, v]) => [k, Math.round(v)])),
+    reasons: withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, isPhotoActivity: false }), learned),
+    schedule: buildOvernightSchedule({ option, timing, startPointName: startPoint.name, astro2: astroHut2 }),
+    travel: { ...travel, startPointName: startPoint.name },
+    ...(c.priceChf !== undefined ? { priceChf: c.priceChf } : {}),
+    risk,
+    ...(ws ? { weather: ws } : {}),
+    ...(snow ? { snow } : {}),
+    isNew: !c.done,
+    avalancheDependent: needsAvalancheRating(c),
+    overnight: {
+      hutName: o.hut.name,
+      ...(o.hut.link ? { hutLink: o.hut.link } : {}),
+      returnDate: sun,
+      approachName: o.approach.name,
+      ...(o.tour ? { tourName: o.tour.name } : {}),
+    },
+  };
+  return { option, suggestion, total };
+}
+
 // ---------------------------------------------------------------------------
 // Stage 4: selection
 
@@ -329,6 +441,14 @@ export function selectSuggestions(valid: readonly ScoredOption[], count: number 
       if (newCount() <= s.targetNew) break;
       replace(out, (o) => !isNew(o));
     }
+  }
+
+  // One two-day hut plan among the suggestions when a good one exists (both days free).
+  if (!chosen.some((o) => o.option.candidate.overnight) && chosen.length >= count) {
+    const used = new Set(chosen.map((c) => c.option.candidate.id));
+    const hut = valid.filter((o) => o.option.candidate.overnight && !used.has(o.option.candidate.id)).sort((a, b) => b.total - a.total)[0];
+    const weakest = [...chosen].sort((a, b) => a.total - b.total)[0];
+    if (hut && weakest && hut.total >= weakest.total - s.overnightTolerance) chosen[chosen.indexOf(weakest)] = hut;
   }
 
   return [...chosen].sort((a, b) => b.total - a.total);

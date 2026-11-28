@@ -4,6 +4,7 @@
 import type { Candidate } from '../engine/types';
 import type { CatalogStateRow, PlannerDB } from './db';
 import { CATALOG_RESORTS } from './resorts';
+import { overnightCandidates, type HutRow } from './huts';
 
 export const CATALOG_ATTRIBUTION = 'Routen: © swisstopo / SAC · Schneeschuhwanderwege: ASTRA / SchweizMobil';
 
@@ -40,7 +41,11 @@ export function loadCatalogEntries(fetchFn: typeof fetch = (u) => fetch(u)): Pro
         done: false,
         active: true,
       }));
-      return [...routes, ...CATALOG_RESORTS];
+      // Two days with a night in a hut, composed from the hut list and these routes (optional file).
+      const huts = await fetchFn(`${base}catalog/huts.json`)
+        .then((h) => (h.ok ? (h.json() as Promise<{ huts?: HutRow[] }>) : { huts: [] }))
+        .catch(() => ({ huts: [] as HutRow[] }));
+      return [...routes, ...overnightCandidates(huts.huts ?? [], routes), ...CATALOG_RESORTS];
     } catch {
       cached = undefined; // try again next time
       return [...CATALOG_RESORTS];

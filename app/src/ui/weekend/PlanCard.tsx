@@ -5,7 +5,7 @@ import type { Candidate, PlanB, Suggestion } from '../../engine/types';
 import { CHECK_HOLDS, CHECK_NAME } from '../../engine/texts';
 import { addDays, formatTime } from '../../engine/util';
 import { RiskBadge, showToast } from '../components';
-import { dayWithDate } from '../format';
+import { planDays } from '../format';
 import { googleMapsUrl, navigationTarget } from '../geo';
 import { NavigateIcon, SportIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
@@ -14,7 +14,7 @@ import { ShareButton } from './ShareButton';
 import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
-import { activityHours, hoursText, suggestionTitle } from '../title';
+import { durationText, suggestionTitle } from '../title';
 import { unchoosePlan } from '../../data/repositories';
 
 /** From this hour on the day before, the evening check is the main action. */
@@ -49,9 +49,11 @@ export function PlanCard({
   const { image } = usePlaceMedia(chosen.candidateId);
   const departure = chosen.schedule[0];
   const back = chosen.schedule.at(-1);
-  const isToday = chosen.date === today;
+  // A two-day plan is «today» on both days and over only after the second.
+  const lastDate = chosen.overnight?.returnDate ?? chosen.date;
+  const isToday = chosen.date === today || lastDate === today;
   const isTomorrow = chosen.date === addDays(today, 1);
-  const past = chosen.date < today;
+  const past = lastDate < today;
   const checkToday = [...plan.checks].reverse().find((c) => c.date === today);
   const morningTime = isToday && hour >= MORNING_FROM_HOUR && (departure ? hour * 60 <= departure.time + 60 : hour < 12);
   const checkTime = (isTomorrow && hour >= CHECK_FROM_HOUR) || morningTime;
@@ -62,14 +64,14 @@ export function PlanCard({
   return (
     <section className="plan-card" aria-label="Dein Plan">
       <div className="card-top">
-        <span className="overline">{isToday ? 'Heute' : isTomorrow ? 'Morgen' : 'Dein Plan'} · {dayWithDate(chosen.day, chosen.date)}</span>
+        <span className="overline">{isToday ? 'Heute' : isTomorrow ? 'Morgen' : 'Dein Plan'} · {planDays(chosen)}</span>
         {chosen.risk.applies && <RiskBadge {...(chosen.risk.color ? { color: chosen.risk.color } : {})} {...(badge ? { text: badge } : {})} />}
       </div>
       <button type="button" className="plan-title card-head" onClick={() => navigate('detail', { id: chosen.id })}>
         <span className="card-head-text">
           <span className="card-title">{suggestionTitle(chosen)}</span>
           <span className="card-sub">
-            <SportIcon activity={chosen.activity} /> {[hoursText(activityHours(chosen.schedule, chosen.activity)), chosen.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ') || chosen.activityLabel}
+            <SportIcon activity={chosen.activity} /> {[durationText(chosen), chosen.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ') || chosen.activityLabel}
           </span>
         </span>
         <Thumb image={image} size={72} />
@@ -78,7 +80,8 @@ export function PlanCard({
       {departure && back && (
         <span className="small icon-line">
           <MiniIcon name={chosen.travel.mode === 'transit' ? 'train' : 'car'} />
-          <strong>Abfahrt {formatTime(departure.time)}</strong> ab {chosen.travel.startPointName} · zurück {formatTime(back.time)}
+          <strong>Abfahrt {formatTime(departure.time)}</strong> ab {chosen.travel.startPointName} · zurück {back.time >= 24 * 60 ? 'So ' : ''}
+          {formatTime(back.time)}
         </span>
       )}
       {chosen.risk.applies && chosen.risk.freshnessNote && <span className="tiny muted">{chosen.risk.freshnessNote}</span>}

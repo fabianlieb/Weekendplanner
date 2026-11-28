@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { getCandidate } from '../data/catalog';
 import { getDb } from '../data/db';
 import { placeImage, type PlaceImage } from '../data/placeImages';
-import { hasTrack, loadTrack, type Track } from '../data/tracks';
+import { hasTrack, loadTrack, orientTrack, type Track } from '../data/tracks';
 import type { Candidate, GeoPoint } from '../engine/types';
 import { useAsync } from './components';
 
@@ -18,9 +18,13 @@ export function usePlaceMedia(candidateId: string): { candidate?: Candidate; ima
   return data ?? {};
 }
 
+/** Route line of a place, running from its start (valley, or the hut for a tour from it). */
 export function useTrack(candidate: Candidate | undefined): Track | undefined {
   const db = getDb();
-  const { data } = useAsync(async () => (candidate && hasTrack(candidate) ? loadTrack(db, candidate) : undefined), [candidate?.id]);
+  const { data } = useAsync(async () => {
+    const track = candidate && hasTrack(candidate) ? await loadTrack(db, candidate) : undefined;
+    return track && candidate && !candidate.gpx ? orientTrack(track, candidate.valley) : track;
+  }, [candidate?.id]);
   return data;
 }
 

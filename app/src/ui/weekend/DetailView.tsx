@@ -11,7 +11,7 @@ import { RouteSection } from './RouteSection';
 import { publicGpxUrl } from '../../data/tracks';
 import { PlacePicture } from '../media';
 import { ShareButton } from './ShareButton';
-import { dayWithDate, formatClock, formatDuration, signedTemp } from '../format';
+import { formatClock, formatDuration, planDays, signedTemp } from '../format';
 import { googleMapsUrl, navigationTarget, swisstopoUrl } from '../geo';
 import { navigate } from '../router';
 import { RiskBlock } from './RiskBlock';
@@ -19,9 +19,12 @@ import { SLF_URL } from '../../data/snow';
 import { shortDate } from '../../engine/texts';
 import { TransitSection } from './TransitSection';
 import { PlanDescription } from './PlanDescription';
-import { WeatherChips, scheduleIcon } from '../WeatherChips';
+import { ScheduleList } from './ScheduleList';
+import { HutSection } from './HutSection';
+import { overnightRoutes } from '../../data/huts';
+import { WeatherChips } from '../WeatherChips';
 import { MiniIcon, packingIcon } from '../miniIcons';
-import { activityHours, hoursText, suggestionTitle } from '../title';
+import { durationText, suggestionTitle } from '../title';
 
 export function DetailView({ id }: { id: string | undefined }) {
   const db = getDb();
@@ -67,6 +70,7 @@ export function DetailView({ id }: { id: string | undefined }) {
   };
 
   const nav = candidate ? navigationTarget(candidate) : undefined;
+  const routes = candidate ? overnightRoutes(candidate) : undefined;
   const transit = s.travel.mode === 'transit';
   // By public transport the journey ends at the start of the activity, not at a parking.
   const navUrl = nav ? googleMapsUrl(transit && candidate ? candidate.valley : nav.point, s.travel.mode) : undefined;
@@ -76,7 +80,7 @@ export function DetailView({ id }: { id: string | undefined }) {
       {back}
       <PageHead
         icon={<SportIcon activity={s.activity} />}
-        overline={[isPlanB ? 'Plan B' : undefined, dayWithDate(s.day, s.date), hoursText(activityHours(s.schedule, s.activity))].filter(Boolean).join(' · ')}
+        overline={[isPlanB ? 'Plan B' : undefined, planDays(s), durationText(s)].filter(Boolean).join(' · ')}
         title={suggestionTitle(s)}
         {...(s.region ? { lead: s.region } : {})}
       />
@@ -105,15 +109,7 @@ export function DetailView({ id }: { id: string | undefined }) {
       <PlanDescription s={s} candidate={candidate} />
 
       <Section title="Zeitplan" aside={`${formatDuration(s.travel.minutes)} ${transit ? 'ÖV' : 'Auto'}${s.travel.estimated ? ' (geschätzt)' : ''} ab ${s.travel.startPointName}`}>
-        <ol className="schedule">
-          {s.schedule.map((i) => (
-            <li key={`${i.time}-${i.label}`}>
-              <span className="time">{formatTime(i.time)}</span>
-              <MiniIcon name={scheduleIcon(i, s.travel.mode)} />
-              <span>{i.label}</span>
-            </li>
-          ))}
-        </ol>
+        <ScheduleList items={s.schedule} date={s.date} mode={s.travel.mode} />
       </Section>
 
       {transit && <TransitSection s={s} />}
@@ -168,7 +164,16 @@ export function DetailView({ id }: { id: string | undefined }) {
         <span className="tiny muted">Eigene Ergänzungen pro Ort im Editor der Liste («Zusätzlich mitnehmen»).</span>
       </details>
 
-      <RouteSection candidate={candidate} />
+      <HutSection candidate={candidate} />
+
+      {routes ? (
+        <>
+          <RouteSection candidate={routes.approach} title="GPS-Track Zustieg (Samstag)" />
+          {routes.tour && <RouteSection candidate={routes.tour} title="GPS-Track Tour ab Hütte (Sonntag)" />}
+        </>
+      ) : (
+        <RouteSection candidate={candidate} />
+      )}
 
       <Section title="Unterwegs">
         {s.photo && (
@@ -185,7 +190,7 @@ export function DetailView({ id }: { id: string | undefined }) {
               Karte (swisstopo)
             </a>
           )}
-          {candidate?.link && (
+          {candidate?.link && !candidate.overnight && (
             <a className="btn" href={candidate.link} target="_blank" rel="noreferrer">
               {candidate.source?.includes('SAC') ? 'SAC-Tourenportal' : candidate.source?.includes('SchweizMobil') ? 'SchweizMobil' : 'Link'}
             </a>

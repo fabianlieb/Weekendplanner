@@ -162,6 +162,17 @@ export interface Candidate {
   gpx?: string;
   /** Catalogue route line, loaded on demand (geo.admin.ch layer + feature id). */
   track?: { layer: string; featureId: string };
+  /** Two days with a night in a hut (catalogue, composed from the hut list and its routes). */
+  overnight?: Overnight;
+}
+
+/** Saturday up to the hut, night there, Sunday a tour from the hut (optional) and down to the valley. */
+export interface Overnight {
+  hut: { id: string; name: string; lat: number; lon: number; elevation: number; link?: string };
+  /** Route to the hut: day 1 up, day 2 down the same way. */
+  approach: { id: string; name: string; elevationGain: number; durationHours: number; difficulty?: string; link?: string };
+  /** Tour from the hut on day 2, back to the hut. */
+  tour?: { id: string; name: string; summit: GeoPoint; elevationGain: number; durationHours: number; difficulty?: string; link?: string; track?: { layer: string; featureId: string } };
 }
 
 export interface RiskEntry {
@@ -316,9 +327,11 @@ export type ScheduleKind =
   | 'spot'
   | 'light_morning'
   | 'light_evening'
-  | 'photo';
+  | 'photo'
+  | 'hut';
 
 export interface ScheduleItem {
+  /** Minutes since midnight of the plan's date; two-day plans count on (Sunday 08:00 = 1920). */
   time: Minutes;
   label: string;
   /** What happens (for a symbol); missing in plans stored before it existed. */
@@ -468,6 +481,8 @@ export interface Suggestion {
   isNew: boolean;
   /** Depends on the avalanche rating (tour or unsignposted trail). */
   avalancheDependent: boolean;
+  /** Two-day plan with a night in a hut; the schedule runs on into `returnDate`. */
+  overnight?: { hutName: string; hutLink?: string; returnDate: IsoDate; approachName: string; tourName?: string };
 }
 
 export interface PlanB extends Suggestion {

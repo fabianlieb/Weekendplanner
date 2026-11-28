@@ -45,6 +45,10 @@ jobs:
         if: github.event.schedule == '0 4 1 * *' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: node scripts/build-steepness.mjs
+      - name: Huts with their approach and tour (two-day plans)
+        if: github.event.schedule == '0 4 1 * *' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: node scripts/build-huts.mjs
       - name: Build
         run: npm run build
         env:

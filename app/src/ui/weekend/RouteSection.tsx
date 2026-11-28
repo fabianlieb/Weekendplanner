@@ -7,7 +7,7 @@ import { shareOrDownload } from '../files';
 import { TrackMap, useTrack } from '../media';
 import { ElevationProfile } from './ElevationProfile';
 
-export function RouteSection({ candidate }: { candidate: Candidate | undefined }) {
+export function RouteSection({ candidate, title = 'GPS-Track' }: { candidate: Candidate | undefined; title?: string }) {
   const track = useTrack(candidate);
   const gpxUrl = publicGpxUrl(candidate);
   // Catalogue route: the map-app buttons work even if the drawing cannot be loaded (offline).
@@ -19,7 +19,7 @@ export function RouteSection({ candidate }: { candidate: Candidate | undefined }
   };
   const source = track?.source ?? candidate.source ?? 'swisstopo';
   return (
-    <Section title="GPS-Track" aside={source === 'gpx' ? 'eigene GPX-Datei' : source}>
+    <Section title={title} aside={source === 'gpx' ? 'eigene GPX-Datei' : source}>
       {track && <TrackMap track={track} summit={candidate.summit} />}
       {track && <ElevationProfile id={candidate.id} track={track} />}
       {gpxUrl ? (

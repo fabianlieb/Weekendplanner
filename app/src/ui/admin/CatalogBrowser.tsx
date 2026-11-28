@@ -16,10 +16,11 @@ type KindFilter = 'all' | CandidateKind;
 const PAGE = 40;
 
 export function catalogMeta(c: Candidate, travel?: number): string {
-  const parts: string[] = [KIND_LABEL[c.kind]];
+  const parts: string[] = [c.overnight ? `${KIND_LABEL[c.kind]} mit Übernachtung` : KIND_LABEL[c.kind]];
   if (c.difficulty) parts.push(c.difficulty);
   if (c.elevationGain) parts.push(`${c.elevationGain} Hm`);
-  if (c.kind !== 'ski_resort') parts.push(`${c.durationHours} h`);
+  if (c.overnight) parts.push('2 Tage');
+  else if (c.kind !== 'ski_resort') parts.push(`${c.durationHours} h`);
   if (travel !== undefined) parts.push(`ca. ${formatDuration(travel)}`);
   if (c.kind === 'snowshoe_trail') parts.push(c.signposted ? 'signalisiert' : 'nicht signalisiert');
   return parts.join(' · ');

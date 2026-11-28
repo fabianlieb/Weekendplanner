@@ -73,7 +73,8 @@ export function buildIcs({ s, place, navigationUrl, appUrl, packing, now = new D
     if (s.risk.groupNote) desc.push(s.risk.groupNote);
     desc.push(s.risk.bulletinHint);
   }
-  desc.push('', 'Zeitplan:', ...s.schedule.map((i) => `${formatTime(i.time)} ${i.label}`));
+  // Two-day plans: times on the next day get «So».
+  desc.push('', 'Zeitplan:', ...s.schedule.map((i) => `${i.time >= 24 * 60 ? 'So ' : ''}${formatTime(i.time)} ${i.label}`));
   if (packing?.length) desc.push('', 'Packliste:', ...packing.map((p) => `- ${p}`));
   desc.push('', `Navigation: ${navigationUrl}`, `Plan in der App: ${appUrl}`);
 

@@ -177,3 +177,15 @@ describe('rate limits', () => {
     await expect(fetchPlaceImage({ name: 'X', summit: { lat: 47, lon: 9, elevation: 0 } }, limited)).rejects.toThrow();
   });
 });
+
+describe('route line direction', () => {
+  it('runs from the start: a line drawn from the summit is turned round', async () => {
+    const { orientTrack } = await import('./tracks');
+    const down = { lines: [[[46.95, 9.0], [46.94, 9.0]], [[46.94, 9.0], [46.93, 9.0]]] as [number, number][][], source: 'swisstopo/SAC' };
+    const valley = { lat: 46.93, lon: 9.0 };
+    const up = orientTrack(down, valley);
+    expect(up.lines[0]![0]).toEqual([46.93, 9.0]);
+    expect(up.lines.at(-1)!.at(-1)).toEqual([46.95, 9.0]);
+    expect(orientTrack(up, valley)).toBe(up);
+  });
+});

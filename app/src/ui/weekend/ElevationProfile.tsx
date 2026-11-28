@@ -52,7 +52,8 @@ export function ProfileChart({ points }: { points: readonly ProfilePoint[] }) {
 
 /** Loads (or takes from the cache) the profile of the route and shows it; nothing without data. */
 export function ElevationProfile({ id, track }: { id: string; track: Track }) {
-  const { data } = useAsync(() => loadProfile(getDb(), id, track.lines), [id]);
+  // «:from-start»: profiles from before the lines were oriented from the start are not reused.
+  const { data } = useAsync(() => loadProfile(getDb(), `${id}:from-start`, track.lines), [id]);
   if (!data || data.length < 2) return null;
   return <ProfileChart points={data} />;
 }

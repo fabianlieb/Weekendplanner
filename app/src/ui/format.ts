@@ -14,6 +14,15 @@ export function dayWithDate(day: DayKey, date: IsoDate): string {
   return `${DAY_LABEL[day]}, ${Number(d)}.${Number(m)}.`;
 }
 
+/** «Samstag, 5.12.», or «Samstag–Sonntag, 5.–6.12.» for a plan with a night in a hut. */
+export function planDays(s: { day: DayKey; date: IsoDate; overnight?: { returnDate: IsoDate } }, short = false): string {
+  if (!s.overnight) return dayWithDate(s.day, s.date);
+  const [, m, d] = s.date.split('-');
+  const [, m2, d2] = s.overnight.returnDate.split('-');
+  const range = m === m2 ? `${Number(d)}.–${Number(d2)}.${Number(m2)}.` : `${Number(d)}.${Number(m)}.–${Number(d2)}.${Number(m2)}.`;
+  return short ? 'Sa–So' : `Samstag–Sonntag, ${range}`;
+}
+
 export function formatClock(iso: string): string {
   return new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }

@@ -1,6 +1,6 @@
 // Read-only view of a plan someone shared by link. Nothing is stored on this device.
 import { useEffect, useMemo, useState } from 'react';
-import { formatTime } from '../../engine/util';
+import { ScheduleList } from './ScheduleList';
 import { Notice, PageHead, Section } from '../components';
 import { googleMapsUrl, swisstopoUrl } from '../geo';
 import { NavigateIcon } from '../icons';
@@ -79,14 +79,7 @@ export function SharedView() {
       </div>
 
       <Section title="Zeitplan">
-        <ol className="schedule">
-          {p.schedule.map((i) => (
-            <li key={`${i.time}-${i.label}`}>
-              <span className="time">{formatTime(i.time)}</span>
-              <span>{i.label}</span>
-            </li>
-          ))}
-        </ol>
+        <ScheduleList items={p.schedule} date={p.date} icons={false} />
       </Section>
 
       <SharedRoute p={p} />

@@ -1,7 +1,7 @@
 import { LIGHT_LABEL, SCHEDULE } from './texts';
 import { THRESHOLDS } from './thresholds';
 import type { AstroDay, Option, PhotoAddOn, ScheduleItem } from './types';
-import type { Timing } from './timing';
+import { NEXT_DAY, type OvernightTiming, type Timing } from './timing';
 
 export function buildSchedule(input: {
   option: Option;
@@ -63,4 +63,30 @@ export function buildSchedule(input: {
       ...i,
       time: exact.has(i.label) ? Math.round(i.time) : idx === 0 ? Math.floor(i.time / 5) * 5 : Math.round(i.time / 5) * 5,
     }));
+}
+
+/** Two-day hut plan: Saturday up to the hut, Sunday tour (optional) and down; day-2 times + NEXT_DAY. */
+export function buildOvernightSchedule(input: { option: Option; timing: OvernightTiming; startPointName: string; astro2: AstroDay }): ScheduleItem[] {
+  const { option, timing: t, startPointName, astro2 } = input;
+  const o = option.candidate.overnight!;
+  const ski = option.activity === 'ski_tour';
+  const d2 = (m: number) => NEXT_DAY + m;
+  const items: ScheduleItem[] = [
+    { time: t.departure, label: SCHEDULE.departure(startPointName), kind: 'depart' },
+    { time: t.activityStart, label: SCHEDULE.startToHut, kind: 'ascent' },
+    { time: t.hutArrival, label: SCHEDULE.hutArrival(o.hut.name), kind: 'hut' },
+  ];
+  if (astro2.sunrise < t.descentStart) items.push({ time: d2(astro2.sunrise), label: SCHEDULE.hutSunrise, kind: 'light_morning' });
+  if (t.tourStart !== undefined && t.tourTop !== undefined && t.tourEnd !== undefined) {
+    items.push({ time: d2(t.tourStart), label: SCHEDULE.startFromHut, kind: 'ascent' });
+    items.push({ time: d2(t.tourTop), label: SCHEDULE.summit, kind: 'summit' });
+    items.push({ time: d2(t.tourEnd), label: SCHEDULE.backAtHut, kind: 'hut' });
+  }
+  items.push({ time: d2(t.descentStart), label: ski ? SCHEDULE.downSki : SCHEDULE.downWalk, kind: 'descent' });
+  items.push({ time: t.activityEnd, label: SCHEDULE.endTour, kind: 'end' });
+  items.push({ time: t.back, label: SCHEDULE.back(startPointName), kind: 'home' });
+  const exact = new Set<string>([SCHEDULE.hutSunrise]);
+  return items
+    .sort((a, b) => a.time - b.time)
+    .map((i, idx) => ({ ...i, time: exact.has(i.label) ? Math.round(i.time) : idx === 0 ? Math.floor(i.time / 5) * 5 : Math.round(i.time / 5) * 5 }));
 }
