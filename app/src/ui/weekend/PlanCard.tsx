@@ -130,7 +130,7 @@ export function PlanCard({
           </a>
         )}
       </div>
-      {!past && (isToday || isTomorrow) && chosen.activity !== 'ski' && (
+      {!past && (isToday || isTomorrow) && chosen.activity === 'ski_tour' && (
         <a className="link-quiet" href={whatsappUrl(tourReportText(chosen, candidate, shareLink))} target="_blank" rel="noreferrer">
           Tourenmeldung per WhatsApp schicken
         </a>

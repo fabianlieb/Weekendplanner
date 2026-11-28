@@ -173,7 +173,7 @@ export function DetailView({ id }: { id: string | undefined }) {
         <span className="tiny muted">Eigene Ergänzungen pro Ort im Editor der Liste («Zusätzlich mitnehmen»).</span>
       </details>
 
-      {s.activity !== 'ski' && <TourReport s={s} candidate={candidate} weekend={plan.weekend} checked={plan.startChecks?.[s.id] ?? []} onChange={reload} />}
+      {s.activity === 'ski_tour' && <TourReport s={s} candidate={candidate} weekend={plan.weekend} checked={plan.startChecks?.[s.id] ?? []} onChange={reload} />}
 
       <HutSection candidate={candidate} />
 
