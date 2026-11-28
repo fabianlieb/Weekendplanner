@@ -60,7 +60,9 @@ export function googleMapsUrl(p: LatLon, mode: 'car' | 'transit' = 'car'): strin
 /** Where to drive to: parking if stored, else the start (tours, trails, resorts) or the photo position. */
 export function navigationTarget(c: Candidate): { point: LatLon; label: string } {
   if (c.parking) return { point: c.parking, label: 'Parkplatz' };
-  if (c.kind === 'photo_spot') return { point: c.summit, label: 'Fotostandort' };
+  // A spot up a snowshoe trail: the car goes to the start of the trail.
+  if (c.kind === 'photo_spot' && c.access !== 'snowshoe_trail') return { point: c.summit, label: 'Fotostandort' };
+  if (c.kind === 'photo_spot') return { point: c.valley, label: 'Trailstart' };
   return { point: c.valley, label: c.kind === 'ski_resort' ? 'Talstation' : 'Startpunkt' };
 }
 

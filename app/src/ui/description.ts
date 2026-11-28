@@ -189,7 +189,7 @@ export function planDescription(s: DescribedPlan, c: Candidate | undefined, lake
       const arrive = find(s.schedule, 'spot', SCHEDULE.arriveSpot);
       const lights = s.schedule.filter((i) => i.kind === (morning ? 'light_morning' : 'light_evening') || (!i.kind && Object.values(LIGHT_LABEL).includes(i.label as never)));
       const lightText = lights.map((i) => `${i.label.replace(/ am (Morgen|Abend)$/, '')} ${/Blue Hour|Golden Hour/.test(i.label) ? 'ab' : 'um'} ${formatTime(i.time)}`).join(', ');
-      const walk = c?.approachMinutes ? `rund ${c.approachMinutes} Minuten Fussweg` : undefined;
+      const walk = c?.approachMinutes ? `rund ${c.approachMinutes} Minuten ${c.access === 'snowshoe_trail' ? 'mit Schneeschuhen auf dem signalisierten Trail' : 'Fussweg'}` : undefined;
       const second = join([join([walk, arrive && `am Spot um ${at(arrive)}`]), lightText], '; ');
       return join([sentence(first), sentence(second)], ' ');
     }

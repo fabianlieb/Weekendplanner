@@ -109,12 +109,12 @@ export function requiredEquipment(c: Candidate): Equipment[] {
     case 'snowshoe_trail':
       return c.signposted ? ['snowshoes'] : ['snowshoes', 'avalanche_kit'];
     case 'photo_spot':
-      return ['camera'];
+      return c.access === 'snowshoe_trail' ? ['camera', 'snowshoes'] : ['camera'];
   }
 }
 
 export function slotsFor(c: Candidate): Slot[] {
-  if (c.kind === 'photo_spot') return ['morning', 'evening'];
+  if (c.kind === 'photo_spot') return c.photoSlots?.length ? c.photoSlots : ['morning', 'evening'];
   if (c.kind === 'ski_resort') return ['day'];
   return c.eveningPossible ? ['day', 'evening'] : ['day'];
 }

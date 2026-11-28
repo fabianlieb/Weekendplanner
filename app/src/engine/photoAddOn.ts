@@ -16,6 +16,8 @@ export function nearbyPhotoSpots(c: Candidate, all: readonly Candidate[], radius
   const assigned = new Set(c.photoSpotIds ?? []);
   return all.filter((s) => {
     if (s.kind !== 'photo_spot' || !s.active || s.id === c.id) return false;
+    // Spots up a snowshoe trail are an outing of their own, not a stop on the way.
+    if (s.access && !assigned.has(s.id)) return false;
     if (assigned.has(s.id)) return true;
     return Math.min(haversineKm(s.summit, c.summit), haversineKm(s.summit, c.valley)) <= radiusKm;
   });

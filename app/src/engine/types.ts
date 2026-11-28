@@ -142,6 +142,10 @@ export interface Candidate {
   steep?: [number, number, number];
   /** Photo spots: walking time from parking to the spot, one way, minutes. */
   approachMinutes?: number;
+  /** Photo spots reached on a signposted snowshoe trail (snowshoes needed, no avalanche rating). */
+  access?: 'snowshoe_trail';
+  /** Photo spots: the light it is good for (open horizon towards sunrise / sunset). Default: both. */
+  photoSlots?: Slot[];
   /** Manual travel time per start point id, minutes (one way, by car). */
   travelMinutes: Record<string, number>;
   /** Routed travel time for the current start point (set by the planner, never stored). */

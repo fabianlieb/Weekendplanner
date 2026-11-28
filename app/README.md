@@ -166,6 +166,13 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 - **Zwei Tage, weitere Anreise:** Für Hüttentouren darf die Anreise 60 min länger sein als die gewählte Maximaldauer (`THRESHOLDS.time.overnightExtraTravelMinutes`), damit ein Wochenende im Wallis oder Engadin möglich wird.
 - **Saisonrückblick im Tourenbuch** (Saison August bis Juli): Touren, Höhenmeter, Ziele, Hüttennächte, Regionen der Saison mit den neuen, und die noch nicht besuchten Gebiete. Die Karte zeigt die ganze Schweiz: besuchte Gebiete leicht rot, die anderen nur umrandet – die weissen Flecken.
 
+### Fotospots auf Schneeschuhtrails
+
+`node scripts/build-photospots.mjs` (nach dem Katalog, monatlich im Workflow) sucht auf allen signalisierten Schneeschuhtrails (ASTRA/SchweizMobil) den höchsten Punkt im swisstopo-Höhenprofil. Ein Fotospot wird daraus, wenn der Fussweg dorthin mit Schneeschuhen höchstens 90 min dauert (3 km/h, 300 Hm/h, Schweizer Formel), der Punkt mindestens 120 m über dem Start liegt und der Horizont Richtung Wintersonne frei ist: höchstens 4° über der Horizontalen gegen Südosten (Sonnenaufgang, Azimut 122°) bzw. Südwesten (Sonnenuntergang, 238°), auf 20 km mit Erdkrümmung. Nur die freien Richtungen werden vorgeschlagen (Morgen, Abend oder beides). Name: Gipfel in 500 m, sonst Grat, Pass, Alp oder Flurname in 300 m (swissNAMES3D), sonst der Trailname. Ergebnis: `public/catalog/photospots.json` (49 Spots).
+
+- In der App: Fotospots wie die eigenen, mit «Morgenwanderung …» bzw. «Abendwanderung …», Seensicht und Lichtzeiten. Sie brauchen **Schneeschuhe** (Profil-Ausrüstung), die Packliste ergänzt Schneeschuhe und Stöcke, die Beschreibung sagt «mit Schneeschuhen auf dem signalisierten Trail». Navigation und Anreise gehen zum Trailstart; der GPS-Track ist der Trail.
+- Lawinenbewertung wie bei signalisierten Schneeschuhtrails: keine (signalisiert). Nicht als Fotostopp unterwegs bei anderen Touren – das ist eine eigene Unternehmung.
+
 ### Schneequalität (Skitouren)
 
 Grobe Schätzung aus der Wetterprognose, kein Schneedeckenmodell (`src/engine/snowQuality.ts`, Grenzwerte in `THRESHOLDS.snowQuality`). Mitte der Tour = Mittel aus Gipfel und Talpunkt.

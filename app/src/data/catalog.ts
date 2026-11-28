@@ -25,6 +25,45 @@ interface RouteEntry {
   steep?: [number, number, number];
 }
 
+/** Viewpoint at the top of a signposted snowshoe trail (scripts/build-photospots.mjs). */
+export interface SpotRow {
+  id: string;
+  name: string;
+  trailId: string;
+  trailName: string;
+  valley: Candidate['valley'];
+  spot: Candidate['summit'];
+  approachMinutes: number;
+  slots: ('morning' | 'evening')[];
+}
+
+/** Photo spots from the spot list; the trail gives link and route line. */
+export function photoSpotCandidates(spots: readonly SpotRow[], routes: readonly Candidate[]): Candidate[] {
+  const byId = new Map(routes.map((r) => [r.id, r]));
+  return spots.map((s) => {
+    const trail = byId.get(s.trailId);
+    return {
+      id: s.id,
+      name: s.name,
+      kind: 'photo_spot',
+      valley: s.valley,
+      summit: s.spot,
+      // There and back plus about an hour at the spot.
+      durationHours: Math.round(((2 * s.approachMinutes) / 60 + 1) * 2) / 2,
+      approachMinutes: s.approachMinutes,
+      access: 'snowshoe_trail',
+      photoSlots: s.slots,
+      note: `Zu Fuss auf dem signalisierten Schneeschuhtrail «${s.trailName}» bis zum höchsten Punkt.`,
+      source: 'ASTRA/SchweizMobil · swisstopo',
+      ...(trail?.link ? { link: trail.link } : {}),
+      ...(trail?.track ? { track: trail.track } : {}),
+      travelMinutes: {},
+      done: false,
+      active: true,
+    };
+  });
+}
+
 let cached: Promise<Candidate[]> | undefined;
 
 /** Loads routes.json (precached by the service worker). On failure only the built-in ski areas. */
@@ -45,7 +84,11 @@ export function loadCatalogEntries(fetchFn: typeof fetch = (u) => fetch(u)): Pro
       const huts = await fetchFn(`${base}catalog/huts.json`)
         .then((h) => (h.ok ? (h.json() as Promise<{ huts?: HutRow[] }>) : { huts: [] }))
         .catch(() => ({ huts: [] as HutRow[] }));
-      return [...routes, ...overnightCandidates(huts.huts ?? [], routes), ...CATALOG_RESORTS];
+      // Viewpoints at the top of signposted snowshoe trails (optional file).
+      const spots = await fetchFn(`${base}catalog/photospots.json`)
+        .then((h) => (h.ok ? (h.json() as Promise<{ spots?: SpotRow[] }>) : { spots: [] }))
+        .catch(() => ({ spots: [] as SpotRow[] }));
+      return [...routes, ...overnightCandidates(huts.huts ?? [], routes), ...photoSpotCandidates(spots.spots ?? [], routes), ...CATALOG_RESORTS];
     } catch {
       cached = undefined; // try again next time
       return [...CATALOG_RESORTS];
