@@ -1,9 +1,10 @@
 // «Dein Plan»: the chosen plan on top of the weekend screen, with the evening check built in.
-import type { WeekendPlan } from '../../data/db';
+import { useState } from 'react';
+import { getDb, type WeekendPlan } from '../../data/db';
 import type { Candidate, PlanB, Suggestion } from '../../engine/types';
 import { CHECK_HOLDS, CHECK_NAME } from '../../engine/texts';
 import { addDays, formatTime } from '../../engine/util';
-import { RiskBadge } from '../components';
+import { RiskBadge, showToast } from '../components';
 import { dayWithDate } from '../format';
 import { googleMapsUrl, navigationTarget } from '../geo';
 import { NavigateIcon, SportIcon } from '../icons';
@@ -14,6 +15,7 @@ import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
 import { activityHours, hoursText, suggestionTitle } from '../title';
+import { unchoosePlan } from '../../data/repositories';
 
 /** From this hour on the day before, the evening check is the main action. */
 const CHECK_FROM_HOUR = 16;
@@ -26,13 +28,24 @@ export function PlanCard({
   candidate,
   today,
   hour,
+  onRemoved,
 }: {
   plan: WeekendPlan;
   chosen: Suggestion | PlanB;
   candidate: Candidate | undefined;
   today: string;
   hour: number;
+  /** Called after «Plan entfernen». */
+  onRemoved?: () => void;
 }) {
+  // Two taps: «Plan entfernen» → «Entfernen» (no system dialog).
+  const [confirming, setConfirming] = useState(false);
+  const remove = async () => {
+    await unchoosePlan(getDb(), plan.weekend);
+    showToast('Plan entfernt.');
+    setConfirming(false);
+    onRemoved?.();
+  };
   const { image } = usePlaceMedia(chosen.candidateId);
   const departure = chosen.schedule[0];
   const back = chosen.schedule.at(-1);
@@ -105,6 +118,24 @@ export function PlanCard({
           </a>
         )}
       </div>
+      {!past &&
+        (confirming ? (
+          <div className="remove-confirm">
+            <span className="small">Plan wirklich entfernen? Die Vorschläge bleiben, du kannst einen anderen wählen.</span>
+            <div className="row">
+              <button type="button" className="btn btn-danger grow" onClick={() => void remove()}>
+                Entfernen
+              </button>
+              <button type="button" className="btn grow" onClick={() => setConfirming(false)}>
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="link-quiet" onClick={() => setConfirming(true)}>
+            Plan entfernen
+          </button>
+        ))}
     </section>
   );
 }

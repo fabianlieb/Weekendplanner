@@ -6,6 +6,7 @@ import type { Candidate, Feedback } from '../engine/types';
 import { PlannerDB, type WeekendPlan } from './db';
 import { buildLogbook, logTotals } from './logbook';
 import { loadPreferences, resetLearning } from './planner';
+import { unchoosePlan } from './repositories';
 
 const r = suggest(context());
 const [a, b, c] = r.suggestions;
@@ -71,5 +72,27 @@ describe('Präferenzen: reset of the learning', () => {
     const after = await loadPreferences(db, [], '2026-12-05');
     expect(after.signals).toBe(0);
     expect(after.candidate).toEqual({});
+  });
+});
+
+describe('Plan entfernen', () => {
+  let db: PlannerDB;
+  beforeEach(async () => {
+    db = new PlannerDB(`unchoose-${Math.random()}`);
+    await db.open();
+  });
+  afterEach(async () => {
+    db.close();
+    await db.delete();
+  });
+
+  it('removes the chosen plan and its checks, keeps the suggestions', async () => {
+    await db.weekendPlans.put(plan('2026-12-05', a!, { checks: [{ checkedAt: '2026-12-04T18:00:00Z', date: '2026-12-04', status: 'holds' }] }));
+    await unchoosePlan(db, '2026-12-05');
+    const p = (await db.weekendPlans.get('2026-12-05'))!;
+    expect(p.chosenId).toBeUndefined();
+    expect(p.chosen).toBeUndefined();
+    expect(p.checks).toEqual([]);
+    expect(p.suggestions.length).toBe(r.suggestions.length);
   });
 });

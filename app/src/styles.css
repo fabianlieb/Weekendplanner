@@ -1489,3 +1489,11 @@ details.risk-more summary::-webkit-details-marker {
 .log-row.planned {
   opacity: 0.75;
 }
+
+.remove-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--hair);
+}

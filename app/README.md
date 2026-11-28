@@ -214,6 +214,10 @@ In der Liste (Katalog-Ort oder eigener Eintrag) prüft **«Warum nicht vorgeschl
 
 Im Detailplan (Abschnitt «Unterwegs») und am Tourentag in «Dein Plan» öffnet **«Notfall: Rega 1414 · Position»** die Notfall-Karte: grosse Knöpfe zum Anrufen von Rega **1414** und **112**, darunter die eigene Position aus dem GPS in **LV95** (z. B. «2'783'495 / 1'187'388») und WGS84, mit Höhe und Genauigkeit. Die Position funktioniert auch ohne Mobilfunkdaten; die Standortfreigabe muss erteilt sein. Direkt erreichbar über `?view=sos`.
 
+### Plan entfernen
+
+In «Dein Plan» entfernt **«Plan entfernen»** (mit Rückfrage) den gewählten Plan; die Vorschläge bleiben, du kannst einen anderen wählen. Durchgeführte Checks des Plans werden mit entfernt.
+
 ### Navigation und Parkplatz
 
 «Navigation (Google Maps)» im Detailplan führt zum **Parkplatz**, falls im Eintrag hinterlegt, sonst zum Startpunkt (Touren, Trails), zur Talstation (Skigebiete) bzw. zum Fotostandort.

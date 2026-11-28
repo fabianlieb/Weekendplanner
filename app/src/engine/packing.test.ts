@@ -4,7 +4,9 @@ import { packingList } from './packing';
 describe('packing list', () => {
   it('ski tour: avalanche kit, head torch, always items', () => {
     const l = packingList({ activity: 'ski_tour', slot: 'day', avalancheDependent: true });
-    expect(l).toEqual(expect.arrayContaining(['LVS', 'Sonde', 'Schaufel', 'Felle', 'Stirnlampe', 'Erste-Hilfe-Set']));
+    expect(l).toEqual(expect.arrayContaining(['LVS', 'Sonde', 'Schaufel', 'Felle', 'Stirnlampe', 'Proviant']));
+    expect(l).not.toContain('Erste-Hilfe-Set');
+    expect(l).not.toContain('Rettungsdecke');
   });
 
   it('unsignposted snowshoe tour adds the avalanche kit, signposted does not', () => {

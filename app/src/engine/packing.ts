@@ -9,7 +9,7 @@ const BASE: Record<Activity, string[]> = {
   photo: ['Kamera', 'Objektive', 'Stativ', 'Ersatzakkus', 'Speicherkarten', 'Warme Kleidung', 'Handwärmer'],
 };
 
-const ALWAYS = ['Handy geladen', 'Erste-Hilfe-Set', 'Rettungsdecke', 'Sonnencreme', 'Thermosflasche', 'Proviant'];
+const ALWAYS = ['Handy geladen', 'Sonnencreme', 'Thermosflasche', 'Proviant'];
 
 export function packingList(s: Pick<Suggestion, 'activity' | 'slot' | 'photo' | 'avalancheDependent'>, candidate?: Pick<Candidate, 'packing'>): string[] {
   const items: string[] = [...BASE[s.activity]];

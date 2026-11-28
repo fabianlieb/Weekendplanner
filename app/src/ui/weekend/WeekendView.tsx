@@ -147,7 +147,16 @@ export function WeekendView(_props: { params: Record<string, string> }) {
         </div>
       )}
 
-      {plan && chosen && <PlanCard plan={plan} chosen={chosen} candidate={candidates.find((c) => c.id === chosen.candidateId)} today={today} hour={hour} />}
+      {plan && chosen && (
+        <PlanCard
+          plan={plan}
+          chosen={chosen}
+          candidate={candidates.find((c) => c.id === chosen.candidateId)}
+          today={today}
+          hour={hour}
+          onRemoved={() => void getWeekendPlan(db, plan.weekend).then(setPlan)}
+        />
+      )}
 
       <div className="settings-bar">
         <button type="button" className="settings-text" aria-expanded={panel} onClick={() => setPanel(!panel)}>

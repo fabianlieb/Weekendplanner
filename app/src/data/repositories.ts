@@ -159,6 +159,14 @@ export async function latestWeekendPlan(db: PlannerDB): Promise<WeekendPlan | un
   return db.weekendPlans.orderBy('weekend').last();
 }
 
+/** Removes the chosen plan of a weekend (the suggestions stay); its checks go with it. */
+export async function unchoosePlan(db: PlannerDB, weekend: IsoDate): Promise<void> {
+  const plan = await db.weekendPlans.get(weekend);
+  if (!plan) return;
+  const { chosenId: _id, chosen: _chosen, ...rest } = plan;
+  await db.weekendPlans.put({ ...rest, checks: [] });
+}
+
 export async function choosePlan(db: PlannerDB, weekend: IsoDate, suggestionId: string): Promise<void> {
   const plan = await db.weekendPlans.get(weekend);
   if (!plan) return;
