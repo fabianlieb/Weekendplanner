@@ -19,6 +19,7 @@ import type { TrackCacheRow } from './tracks';
 import type { TravelCacheRow } from './routing';
 import type { ProfileCacheRow } from './elevation';
 import type { ViewCacheRow } from './lakeView';
+import { SEED_PHOTO_ACCESS } from './seed';
 
 export interface StoredRiskEntry extends RiskEntry {
   /** `${candidateId}|${date}` — one entry per tour and day; a new tap replaces it. */
@@ -115,6 +116,23 @@ export class PlannerDB extends Dexie {
     this.version(4).stores({ travelCache: 'id' });
     this.version(5).stores({ profileCache: 'id' });
     this.version(6).stores({ viewCache: 'id' });
+    // Start-list photo spots: valley station and railway (they were «15 min» from the fog-sea valley).
+    this.version(7)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('candidates')
+          .toCollection()
+          .modify((c: Candidate) => {
+            const fix = SEED_PHOTO_ACCESS[c.id];
+            if (!fix || c.access !== undefined) return;
+            c.access = fix.access;
+            if (!c.parking && fix.parking) c.parking = fix.parking;
+            if (fix.approachMinutes !== undefined) c.approachMinutes = fix.approachMinutes;
+            if (fix.lift && !c.lift) c.lift = fix.lift;
+            if (fix.note) c.note = c.note ? `${fix.note} ${c.note}` : fix.note;
+          }),
+      );
   }
 }
 

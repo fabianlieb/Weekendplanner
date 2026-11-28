@@ -38,7 +38,11 @@ export function buildSchedule(input: {
       break;
     }
     case 'photo':
+      if (timing.liftUp !== undefined) items.push({ time: timing.liftUp, label: SCHEDULE.liftUp, kind: 'lift' });
+      if (timing.walkStart !== undefined && timing.activityStart - timing.walkStart >= THRESHOLDS.photoAccess.scheduleWalkFrom)
+        items.push({ time: timing.walkStart, label: c.access === 'snowshoe_trail' ? SCHEDULE.startSnowshoe : SCHEDULE.startWalk, kind: 'trail' });
       items.push({ time: timing.activityStart, label: SCHEDULE.arriveSpot, kind: 'spot' });
+      if (timing.liftDown !== undefined) items.push({ time: timing.liftDown, label: SCHEDULE.liftDown, kind: 'lift' });
       if (option.slot === 'morning') {
         items.push({ time: astro.blueMorning.start, label: LIGHT_LABEL.blueMorning, kind: 'light_morning' });
         items.push({ time: astro.sunrise, label: LIGHT_LABEL.sunrise, kind: 'light_morning' });

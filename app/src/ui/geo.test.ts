@@ -58,8 +58,11 @@ describe('coordinates', () => {
     const tour = candidates.find((c) => c.kind === 'ski_tour')!;
     expect(navigationTarget(tour)).toEqual({ point: tour.valley, label: 'Startpunkt' });
     expect(navigationTarget({ ...tour, parking: { lat: 46.7, lon: 9.9 } })).toEqual({ point: { lat: 46.7, lon: 9.9 }, label: 'Parkplatz' });
+    // Photo spots: never the spot itself (it is up there on foot or by railway).
     const spot = candidates.find((c) => c.kind === 'photo_spot')!;
-    expect(navigationTarget(spot).point).toEqual(spot.summit);
+    expect(navigationTarget(spot)).toEqual({ point: spot.parking, label: 'Parkplatz' });
+    expect(navigationTarget({ ...spot, parking: undefined })).toEqual({ point: spot.valley, label: 'Startpunkt' });
+    expect(navigationTarget({ ...spot, access: 'lift', parking: { lat: 47.19, lon: 9.3 } })).toEqual({ point: { lat: 47.19, lon: 9.3 }, label: 'Talstation' });
     expect(googleMapsUrl({ lat: 46.7, lon: 9.9 })).toBe('https://www.google.com/maps/dir/?api=1&destination=46.70000,9.90000&travelmode=driving');
   });
 });

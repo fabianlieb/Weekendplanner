@@ -150,6 +150,8 @@ export const candidates: Candidate[] = [
     region: 'Toggenburg',
     valley: { lat: 47.1236, lon: 9.3122, elevation: 427 },
     summit: { lat: 47.1544, lon: 9.3131, elevation: 2262 },
+    // Parking a few hundred metres from the spot (the valley point is the fog-sea reference).
+    parking: { lat: 47.1519, lon: 9.3131 },
     durationHours: 1.5,
     approachMinutes: 15,
     travelMinutes: { home: 80 },
@@ -162,6 +164,7 @@ export const candidates: Candidate[] = [
     region: 'Zentralschweiz',
     valley: { lat: 47.0856, lon: 8.4419, elevation: 440 },
     summit: { lat: 47.0567, lon: 8.485, elevation: 1797 },
+    parking: { lat: 47.0547, lon: 8.485 },
     durationHours: 1.5,
     approachMinutes: 10,
     travelMinutes: { home: 50 },

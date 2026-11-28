@@ -142,8 +142,14 @@ export interface Candidate {
   steep?: [number, number, number];
   /** Photo spots: walking time from parking to the spot, one way, minutes. */
   approachMinutes?: number;
-  /** Photo spots reached on a signposted snowshoe trail (snowshoes needed, no avalanche rating). */
-  access?: 'snowshoe_trail';
+  /**
+   * Photo spots: how you get there. «walk» (default): on foot from the parking (or the valley point);
+   * «lift»: mountain railway or train, then `approachMinutes` from the top station; «snowshoe_trail»:
+   * on a signposted snowshoe trail (snowshoes needed, no avalanche rating).
+   */
+  access?: 'walk' | 'lift' | 'snowshoe_trail';
+  /** Mountain railway: first ascent from the valley station, last descent from the top (minutes), ride. */
+  lift?: { first: Minutes; last: Minutes; rideMinutes: number };
   /** Photo spots: the light it is good for (open horizon towards sunrise / sunset). Default: both. */
   photoSlots?: Slot[];
   /** Manual travel time per start point id, minutes (one way, by car). */
@@ -422,6 +428,9 @@ export type ExclusionReason =
   | 'time_budget'
   | 'day_free'
   | 'start_too_early'
+  | 'approach_too_long'
+  | 'lift_unknown'
+  | 'lift_closed'
   | 'daylight'
   | 'fitness'
   | 'weather_missing'

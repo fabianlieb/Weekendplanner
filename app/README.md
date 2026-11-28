@@ -166,6 +166,17 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 - **Zwei Tage, weitere Anreise:** Für Hüttentouren darf die Anreise 60 min länger sein als die gewählte Maximaldauer (`THRESHOLDS.time.overnightExtraTravelMinutes`), damit ein Wochenende im Wallis oder Engadin möglich wird.
 - **Saisonrückblick im Tourenbuch** (Saison August bis Juli): Touren, Höhenmeter, Ziele, Hüttennächte, Regionen der Saison mit den neuen, und die noch nicht besuchten Gebiete. Die Karte zeigt die ganze Schweiz: besuchte Gebiete leicht rot, die anderen nur umrandet – die weissen Flecken.
 
+### Zugang zu Fotospots
+
+Der «Talpunkt» eines Fotospots ist nur der Bezugspunkt für die Nebelmeer-Erkennung, nicht der Ort, an dem du parkierst. Deshalb hat jeder Fotospot einen **Zugang** (`src/engine/photoAccess.ts`, Grenzwerte in `THRESHOLDS.photoAccess`):
+
+- **Zu Fuss** (Standard): ab Parkplatz, ohne Parkplatz ab Talpunkt. Die App rechnet die Gehzeit im Winter selbst nach (Luftlinie × 1,3 mit 3 km/h, 300 Hm/h, Schweizer Formel) und nimmt den längeren Wert als den eingetragenen. Über 90 Minuten: nicht vorgeschlagen («Fussweg zum Fotospot zu lang»). So kann ein Eintrag wie «Chäserrugg, 15 min ab Walenstadt» nicht mehr vorkommen.
+- **Bergbahn oder Bahn:** Parkplatz = Talstation; Fussweg ab Bergstation. Im Editor erste Bergfahrt, letzte Talfahrt und Fahrzeit eintragen. Ohne diese Zeiten wird der Spot nicht vorgeschlagen («Bergbahn-Zeiten fehlen»); fährt die Bahn zur Lichtzeit nicht, ebenfalls nicht («Bergbahn fährt zur Lichtzeit nicht»). Der Zeitplan zeigt Bergfahrt und Talfahrt.
+- **Schneeschuhtrail:** die automatischen Fotospots (siehe unten).
+- **Navigation** geht nie zum Fotostandort selbst, sondern zum Parkplatz, zur Talstation, zum Trailstart oder zum Startpunkt.
+- **Startliste:** Rigi, Pilatus, Säntis, Hoher Kasten und Chäserrugg sind als Bergbahn mit Talstation eingetragen (Arth-Goldau, Kriens, Schwägalp, Brülisau, Unterwasser), ohne Fahrzeiten; der Uetliberg mit der S10 ab Zürich HB (angenommen 06:00–23:00, Fahrplan prüfen). Bereits gespeicherte Einträge der Startliste werden beim Update einmal so ergänzt (Datenbank Version 7), sofern du den Zugang nie selbst gesetzt hast; eigene Notizen bleiben.
+- Als Fotostopp bei anderen Touren dienen nur Spots zu Fuss mit plausibler Gehzeit.
+
 ### Fotospots auf Schneeschuhtrails
 
 `node scripts/build-photospots.mjs` (nach dem Katalog, monatlich im Workflow) sucht auf allen signalisierten Schneeschuhtrails (ASTRA/SchweizMobil) den höchsten Punkt im swisstopo-Höhenprofil. Ein Fotospot wird daraus, wenn der Fussweg dorthin mit Schneeschuhen höchstens 90 min dauert (3 km/h, 300 Hm/h, Schweizer Formel), der Punkt mindestens 120 m über dem Start liegt und der Horizont Richtung Wintersonne frei ist: höchstens 4° über der Horizontalen gegen Südosten (Sonnenaufgang, Azimut 122°) bzw. Südwesten (Sonnenuntergang, 238°), auf 20 km mit Erdkrümmung. Nur die freien Richtungen werden vorgeschlagen (Morgen, Abend oder beides). Name: Gipfel in 500 m, sonst Grat, Pass, Alp oder Flurname in 300 m (swissNAMES3D), sonst der Trailname. Ergebnis: `public/catalog/photospots.json` (49 Spots).

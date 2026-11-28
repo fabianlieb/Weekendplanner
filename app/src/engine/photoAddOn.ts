@@ -3,6 +3,7 @@
 // or evening light after it (with transfer to the spot). Departure and return time adapt.
 
 import { photoConditions, photoWindow } from './conditions';
+import { photoAccess } from './photoAccess';
 import { LIGHT_LABEL } from './texts';
 import { THRESHOLDS } from './thresholds';
 import type { Timing } from './timing';
@@ -65,7 +66,10 @@ export function bestPhotoAddOn(input: PhotoAddOnInput): PhotoAddOnResult | undef
     const w = weather[spot.id];
     if (!w) continue;
     const a = astro(date, spot.summit);
-    const approach = spot.approachMinutes ?? 0;
+    const access = photoAccess(spot);
+    // A stop on the way: only spots on foot with a plausible walk.
+    if (!access.ok || access.kind === 'lift') continue;
+    const approach = access.approach;
     const transfer = transferMinutes(spot.summit, candidate.valley, cfg);
     const fromHome = travelFor(spot, input.startPoint).minutes;
 

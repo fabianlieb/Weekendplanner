@@ -4,6 +4,7 @@ import { Errors, validateCandidate } from '../../data/backup';
 import { getDb } from '../../data/db';
 import { deleteCandidate, getProfile, listCandidates, newId, saveCandidate } from '../../data/repositories';
 import { travelFor } from '../../engine/suggest';
+import { formatTime } from '../../engine/util';
 import type { Candidate, CandidateKind, Profile } from '../../engine/types';
 import { Choice, Field, Section, showToast, useAsync } from '../components';
 import { formatCoordinates, googleMapsUrl, parseCoordinatesOrLink as parseCoordinates, swisstopoUrl } from '../geo';
@@ -22,6 +23,10 @@ interface Draft {
   elevationGain: string;
   durationHours: string;
   approachMinutes: string;
+  access: 'walk' | 'lift' | 'snowshoe_trail';
+  liftFirst: string;
+  liftLast: string;
+  liftRide: string;
   travel: Record<string, string>;
   signposted: boolean;
   eveningPossible: boolean;
@@ -48,6 +53,14 @@ const POINT_LABELS: Record<CandidateKind, { valley: string; valleyHint: string; 
 };
 
 const str = (n: number | undefined) => (n === undefined ? '' : String(n));
+/** «08:30» or «8.30» → minutes; undefined if not a time. */
+const clockMinutes = (s: string): number | undefined => {
+  const m = s.trim().match(/^(\d{1,2})[:.h](\d{2})$/);
+  if (!m) return undefined;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? h * 60 + min : undefined;
+};
 const num = (s: string) => (s.trim() === '' ? undefined : Number(s.replace(',', '.')));
 
 function toDraft(c: Candidate | undefined, kind: CandidateKind): Draft {
@@ -63,6 +76,10 @@ function toDraft(c: Candidate | undefined, kind: CandidateKind): Draft {
     elevationGain: str(c?.elevationGain),
     durationHours: str(c?.durationHours),
     approachMinutes: str(c?.approachMinutes),
+    access: c?.access ?? 'walk',
+    liftFirst: c?.lift ? formatTime(c.lift.first) : '',
+    liftLast: c?.lift ? formatTime(c.lift.last) : '',
+    liftRide: str(c?.lift?.rideMinutes),
     travel: Object.fromEntries(Object.entries(c?.travelMinutes ?? {}).map(([k, v]) => [k, String(v)])),
     signposted: c?.signposted ?? false,
     eveningPossible: c?.eveningPossible ?? false,
@@ -105,6 +122,17 @@ function fromDraft(d: Draft): Record<string, unknown> {
     ...opt('elevationGain', num(d.elevationGain), isTour),
     ...opt('difficulty', d.difficulty.trim(), isTour),
     ...opt('approachMinutes', num(d.approachMinutes), d.kind === 'photo_spot'),
+    ...opt('access', d.access === 'walk' ? undefined : d.access, d.kind === 'photo_spot'),
+    ...opt(
+      'lift',
+      (() => {
+        const first = clockMinutes(d.liftFirst);
+        const last = clockMinutes(d.liftLast);
+        const ride = num(d.liftRide);
+        return first !== undefined && last !== undefined && ride !== undefined ? { first, last, rideMinutes: ride } : undefined;
+      })(),
+      d.kind === 'photo_spot' && d.access === 'lift',
+    ),
     ...opt('signposted', d.signposted, d.kind === 'snowshoe_trail'),
     ...opt('eveningPossible', d.eveningPossible, isTour),
     ...opt('priceChf', num(d.priceChf), d.kind === 'ski_resort'),
@@ -239,7 +267,7 @@ export function CandidateEditor({ id, kind }: { id?: string; kind?: string }) {
             <input id="c-dur" className="input" inputMode="decimal" value={d.durationHours} onChange={(e) => set({ durationHours: e.target.value })} />
           </Field>
           {d.kind === 'photo_spot' && (
-            <Field label="Zustieg (min, einfach)" htmlFor="c-appr">
+            <Field label={d.access === 'lift' ? 'Fussweg ab Bergstation (min)' : 'Fussweg ab Parkplatz (min, einfach)'} htmlFor="c-appr">
               <input id="c-appr" className="input" inputMode="numeric" value={d.approachMinutes} onChange={(e) => set({ approachMinutes: e.target.value })} />
             </Field>
           )}
@@ -249,6 +277,43 @@ export function CandidateEditor({ id, kind }: { id?: string; kind?: string }) {
             </Field>
           )}
         </div>
+        {d.kind === 'photo_spot' && (
+          <>
+            <Choice<Draft['access']>
+              label="Zugang"
+              wrap
+              options={[
+                { value: 'walk', label: 'Zu Fuss' },
+                { value: 'lift', label: 'Bergbahn oder Bahn' },
+                { value: 'snowshoe_trail', label: 'Schneeschuhtrail' },
+              ]}
+              value={d.access}
+              onChange={(access) => set({ access })}
+            />
+            {d.access === 'lift' ? (
+              <>
+                <div className="grid-2">
+                  <Field label="Erste Bergfahrt" htmlFor="c-lf">
+                    <input id="c-lf" className="input" inputMode="numeric" placeholder="08:30" value={d.liftFirst} onChange={(e) => set({ liftFirst: e.target.value })} />
+                  </Field>
+                  <Field label="Letzte Talfahrt" htmlFor="c-ll">
+                    <input id="c-ll" className="input" inputMode="numeric" placeholder="16:30" value={d.liftLast} onChange={(e) => set({ liftLast: e.target.value })} />
+                  </Field>
+                  <Field label="Fahrzeit (min)" htmlFor="c-lr">
+                    <input id="c-lr" className="input" inputMode="numeric" value={d.liftRide} onChange={(e) => set({ liftRide: e.target.value })} />
+                  </Field>
+                </div>
+                <span className="tiny muted">
+                  Parkplatz = Talstation. Ohne erste Bergfahrt und letzte Talfahrt wird der Spot nicht vorgeschlagen; bei Sonnenaufgang und -untergang fahren viele Bahnen nicht.
+                </span>
+              </>
+            ) : (
+              <span className="tiny muted">
+                Die App rechnet den Fussweg ab Parkplatz (ohne Parkplatz ab Talpunkt) auch selbst nach – im Winter 3 km/h und 300 Hm/h – und nimmt den längeren Wert. Über 90 Minuten wird der Spot nicht vorgeschlagen.
+              </span>
+            )}
+          </>
+        )}
         {d.kind === 'snowshoe_trail' && (
           <label className="check">
             <input type="checkbox" checked={d.signposted} onChange={(e) => set({ signposted: e.target.checked })} />
@@ -422,7 +487,11 @@ function ParkingField({ value, onChange, kind }: { value: string; onChange: (v: 
     <Section title="Parkplatz" aside="optional, für die Navigation">
       <Field
         label="Koordinaten"
-        hint={`swisstopo-Link oder Koordinaten. Leer = Navigation zum ${kind === 'photo_spot' ? 'Fotostandort' : 'Startpunkt'}.`}
+        hint={
+          kind === 'photo_spot'
+            ? 'Wo du parkierst bzw. einsteigst (bei Bergbahnen die Talstation). Leer = Talpunkt.'
+            : 'swisstopo-Link oder Koordinaten. Leer = Navigation zum Startpunkt.'
+        }
         htmlFor="p-coords"
       >
         <input id="p-coords" className="input" inputMode="url" value={value} aria-invalid={value !== '' && !parsed} onChange={(e) => onChange(e.target.value)} />

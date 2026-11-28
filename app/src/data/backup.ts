@@ -140,6 +140,14 @@ export function validateCandidate(v: unknown, path: string, e: Errors = new Erro
     Array.isArray(v.steep) && v.steep.length === 3 && v.steep.every((x) => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 5)
       ? (v.steep as [number, number, number])
       : undefined;
+  const access = v.access === 'walk' || v.access === 'lift' || v.access === 'snowshoe_trail' ? v.access : undefined;
+  if (v.access !== undefined && !access) e.add(`${path}.access`, 'Zugang muss walk, lift oder snowshoe_trail sein');
+  let lift: { first: number; last: number; rideMinutes: number } | undefined;
+  if (v.lift !== undefined && v.lift !== null) {
+    if (isObj(v.lift) && isNum(v.lift.first, 0, 1439) && isNum(v.lift.last, 0, 1439) && isNum(v.lift.rideMinutes, 0, 240))
+      lift = { first: v.lift.first, last: v.lift.last, rideMinutes: v.lift.rideMinutes };
+    else e.add(`${path}.lift`, 'Bergbahn braucht first, last (Minuten seit Mitternacht) und rideMinutes');
+  }
   let parking: { lat: number; lon: number } | undefined;
   if (v.parking !== undefined && v.parking !== null) {
     if (isObj(v.parking) && isNum(v.parking.lat, -90, 90) && isNum(v.parking.lon, -180, 180)) parking = { lat: v.parking.lat, lon: v.parking.lon };
@@ -163,6 +171,8 @@ export function validateCandidate(v: unknown, path: string, e: Errors = new Erro
     ...(difficulty !== undefined ? { difficulty } : {}),
     ...(elevationGain !== undefined ? { elevationGain } : {}),
     ...(approachMinutes !== undefined ? { approachMinutes } : {}),
+    ...(access ? { access } : {}),
+    ...(lift ? { lift } : {}),
     ...(signposted !== undefined ? { signposted } : {}),
     ...(eveningPossible !== undefined ? { eveningPossible } : {}),
     ...(priceChf !== undefined ? { priceChf } : {}),

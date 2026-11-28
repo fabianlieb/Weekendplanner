@@ -293,6 +293,18 @@ export const THRESHOLDS = {
     hutCheckFromHour: 16,
   },
 
+  /** Getting to a photo spot (see photoAccess.ts). */
+  photoAccess: {
+    /** Winter walking: km/h on the flat, height metres per hour uphill, detour on the straight line. */
+    flatKmh: 3,
+    upMh: 300,
+    detourFactor: 1.3,
+    /** A longer walk to the spot (one way, minutes) is not suggested. */
+    maxWalkMinutes: 90,
+    /** Show a «Start zu Fuss» line in the schedule from this walk (minutes). */
+    scheduleWalkFrom: 15,
+  },
+
   /** Snow quality on ski tours (rough estimate from the forecast, see snowQuality.ts). */
   snowQuality: {
     /** New snow in 72 h from this (cm) counts as fresh snow … */

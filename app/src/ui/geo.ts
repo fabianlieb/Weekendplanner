@@ -57,12 +57,16 @@ export function googleMapsUrl(p: LatLon, mode: 'car' | 'transit' = 'car'): strin
   return `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(5)},${p.lon.toFixed(5)}&travelmode=${mode === 'transit' ? 'transit' : 'driving'}`;
 }
 
-/** Where to drive to: parking if stored, else the start (tours, trails, resorts) or the photo position. */
+/**
+ * Where to drive to: parking if stored, else the start (tours, trails, resorts). Photo spots: the
+ * valley station of the railway, the start of the snowshoe trail or the start of the walk – never
+ * the spot itself (it is up there on foot).
+ */
 export function navigationTarget(c: Candidate): { point: LatLon; label: string } {
-  if (c.parking) return { point: c.parking, label: 'Parkplatz' };
-  // A spot up a snowshoe trail: the car goes to the start of the trail.
-  if (c.kind === 'photo_spot' && c.access !== 'snowshoe_trail') return { point: c.summit, label: 'Fotostandort' };
-  if (c.kind === 'photo_spot') return { point: c.valley, label: 'Trailstart' };
+  const lift = c.kind === 'photo_spot' && c.access === 'lift';
+  if (c.parking) return { point: c.parking, label: lift ? 'Talstation' : 'Parkplatz' };
+  if (lift) return { point: c.valley, label: 'Talstation' };
+  if (c.kind === 'photo_spot') return { point: c.valley, label: c.access === 'snowshoe_trail' ? 'Trailstart' : 'Startpunkt' };
   return { point: c.valley, label: c.kind === 'ski_resort' ? 'Talstation' : 'Startpunkt' };
 }
 

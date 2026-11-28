@@ -11,6 +11,28 @@ const CHECK_TRAIL_SIGNPOSTED = 'Beispiel: Signalisation und Trailöffnung vor Or
 
 const base = { done: false, active: true, travelMinutes: {} } as const;
 
+const LIFT_NOTE = 'Mit der Bergbahn: erste Bergfahrt und letzte Talfahrt im Editor eintragen (Fahrplan prüfen). Ohne diese Zeiten wird der Spot nicht vorgeschlagen.';
+
+/**
+ * How the photo spots of the start list are reached: by mountain railway or train from the valley
+ * station (parking), then on foot from the top station. Also applied to spots already stored on the
+ * device (db.ts, version 7), as long as their access was never set.
+ */
+export const SEED_PHOTO_ACCESS: Record<string, Pick<Candidate, 'access' | 'parking' | 'approachMinutes' | 'lift' | 'note'>> = {
+  'seed-rigi': { access: 'lift', parking: { lat: 47.04889, lon: 8.54777 }, approachMinutes: 10, note: `Rigi Bahn ab Arth-Goldau. ${LIFT_NOTE}` },
+  'seed-pilatus': { access: 'lift', parking: { lat: 47.03075, lon: 8.2788 }, approachMinutes: 10, note: `Pilatus-Bahnen ab Kriens. ${LIFT_NOTE}` },
+  'seed-saentis': { access: 'lift', parking: { lat: 47.25666, lon: 9.31908 }, approachMinutes: 5, note: `Säntis-Schwebebahn ab Schwägalp. ${LIFT_NOTE}` },
+  'seed-hoher-kasten': { access: 'lift', parking: { lat: 47.29666, lon: 9.45771 }, approachMinutes: 5, note: `Kastenbahn ab Brülisau. ${LIFT_NOTE}` },
+  'seed-chaeserrugg': { access: 'lift', parking: { lat: 47.19477, lon: 9.30925 }, approachMinutes: 10, note: `Chäserrugg-Bahnen ab Unterwasser. ${LIFT_NOTE}` },
+  'seed-uetliberg': {
+    access: 'lift',
+    parking: { lat: 47.37655, lon: 8.5356 },
+    approachMinutes: 10,
+    lift: { first: 6 * 60, last: 23 * 60, rideMinutes: 25 },
+    note: 'S10 ab Zürich HB (SZU) bis Uetliberg, dann zu Fuss. Angenommen: erste Fahrt 06:00, letzte Talfahrt 23:00 – Fahrplan prüfen.',
+  },
+};
+
 export const SEED_CANDIDATES: Candidate[] = [
   // --- Ski (Piste) ---------------------------------------------------------
   {
@@ -174,8 +196,7 @@ export const SEED_CANDIDATES: Candidate[] = [
     valley: { lat: 47.0856, lon: 8.4419, elevation: 440 },
     summit: { lat: 47.0567, lon: 8.485, elevation: 1797 },
     durationHours: 1.5,
-    approachMinutes: 10,
-    note: CHECK,
+    ...SEED_PHOTO_ACCESS['seed-rigi'],
   },
   {
     ...base,
@@ -186,8 +207,7 @@ export const SEED_CANDIDATES: Candidate[] = [
     valley: { lat: 47.0502, lon: 8.3093, elevation: 435 },
     summit: { lat: 46.9789, lon: 8.255, elevation: 2106 },
     durationHours: 1.5,
-    approachMinutes: 10,
-    note: CHECK,
+    ...SEED_PHOTO_ACCESS['seed-pilatus'],
   },
   {
     ...base,
@@ -198,8 +218,7 @@ export const SEED_CANDIDATES: Candidate[] = [
     valley: { lat: 47.3311, lon: 9.4089, elevation: 780 },
     summit: { lat: 47.2494, lon: 9.3433, elevation: 2502 },
     durationHours: 1.5,
-    approachMinutes: 10,
-    note: CHECK,
+    ...SEED_PHOTO_ACCESS['seed-saentis'],
   },
   {
     ...base,
@@ -210,8 +229,7 @@ export const SEED_CANDIDATES: Candidate[] = [
     valley: { lat: 47.3772, lon: 9.5478, elevation: 455 },
     summit: { lat: 47.2836, lon: 9.4867, elevation: 1791 },
     durationHours: 1.5,
-    approachMinutes: 10,
-    note: CHECK,
+    ...SEED_PHOTO_ACCESS['seed-hoher-kasten'],
   },
   {
     ...base,
@@ -222,8 +240,7 @@ export const SEED_CANDIDATES: Candidate[] = [
     valley: { lat: 47.1236, lon: 9.3122, elevation: 427 },
     summit: { lat: 47.1544, lon: 9.3131, elevation: 2262 },
     durationHours: 1.5,
-    approachMinutes: 15,
-    note: CHECK,
+    ...SEED_PHOTO_ACCESS['seed-chaeserrugg'],
   },
   {
     ...base,
@@ -234,7 +251,6 @@ export const SEED_CANDIDATES: Candidate[] = [
     valley: { lat: 47.3769, lon: 8.5417, elevation: 408 },
     summit: { lat: 47.3497, lon: 8.4919, elevation: 870 },
     durationHours: 1,
-    approachMinutes: 10,
-    note: CHECK,
+    ...SEED_PHOTO_ACCESS['seed-uetliberg'],
   },
 ];

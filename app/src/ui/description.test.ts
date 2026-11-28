@@ -12,6 +12,7 @@ const chaeserrugg: Candidate = {
   kind: 'photo_spot',
   valley: { lat: 47.1236, lon: 9.3122, elevation: 427 },
   summit: { lat: 47.1544, lon: 9.3131, elevation: 2262 },
+  parking: { lat: 47.1519, lon: 9.3131 },
   durationHours: 1.5,
   approachMinutes: 15,
 };

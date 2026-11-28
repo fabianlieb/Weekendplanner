@@ -2,6 +2,7 @@
 // Also yields the exclusion reasons that depend on time (budget, start time, daylight).
 
 import { photoWindow } from './conditions';
+import { photoAccess } from './photoAccess';
 import { THRESHOLDS } from './thresholds';
 import type { AstroDay, Candidate, ExclusionReason, Minutes, Option, TimeBudget, TimeWindow } from './types';
 
@@ -15,6 +16,10 @@ export interface Timing {
   window: TimeWindow;
   /** Light window for photo options. */
   lightWindow?: TimeWindow;
+  /** Photo spots: start of the walk; with a mountain railway the ride up and down. */
+  walkStart?: Minutes;
+  liftUp?: Minutes;
+  liftDown?: Minutes;
 }
 
 export type TimingResult = { ok: true; timing: Timing } | { ok: false; reason: ExclusionReason };
@@ -52,20 +57,28 @@ export function computeTiming(input: TimingInput): TimingResult {
   }
 
   if (option.activity === 'photo') {
-    const approach = c.approachMinutes ?? 0;
+    const access = photoAccess(c);
+    if (!access.ok) return { ok: false, reason: access.reason };
+    const approach = access.approach;
+    const ride = access.kind === 'lift' ? access.ride : 0;
     const light = photoWindow(astro, option.slot === 'morning' ? 'morning' : 'evening');
     const atSpot = light.start - cfg.photoSetupMinutes;
-    const stay = Math.max(duration - 2 * approach, light.end - atSpot);
-    const departure = atSpot - approach - buffer - travel;
-    if (departure < earliestStart) return { ok: false, reason: 'start_too_early' };
+    const stay = Math.max(duration - 2 * approach - 2 * ride, light.end - atSpot);
     const activityEnd = atSpot + stay;
+    const walkStart = atSpot - approach;
+    // Mountain railway: up after the first ascent, down before the last descent.
+    if (access.kind === 'lift' && (walkStart - ride < access.first || activityEnd + approach > access.last)) return { ok: false, reason: 'lift_closed' };
+    const departure = walkStart - ride - buffer - travel;
+    if (departure < earliestStart) return { ok: false, reason: 'start_too_early' };
     return finish({
       departure,
       activityStart: atSpot,
       activityEnd,
-      back: activityEnd + approach + travel,
+      back: activityEnd + approach + ride + travel,
       window: light,
       lightWindow: light,
+      walkStart,
+      ...(access.kind === 'lift' ? { liftUp: walkStart - ride, liftDown: activityEnd + approach } : {}),
     });
   }
 
