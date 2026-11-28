@@ -180,6 +180,12 @@ export async function setPacked(db: PlannerDB, weekend: IsoDate, suggestionId: s
   await db.weekendPlans.put({ ...plan, packed: { ...(plan.packed ?? {}), [suggestionId]: items } });
 }
 
+export async function setStartChecks(db: PlannerDB, weekend: IsoDate, suggestionId: string, items: string[]): Promise<void> {
+  const plan = await db.weekendPlans.get(weekend);
+  if (!plan) return;
+  await db.weekendPlans.put({ ...plan, startChecks: { ...(plan.startChecks ?? {}), [suggestionId]: items } });
+}
+
 export async function addEveningCheck(db: PlannerDB, weekend: IsoDate, check: EveningCheckRecord): Promise<void> {
   const plan = await db.weekendPlans.get(weekend);
   if (!plan) return;

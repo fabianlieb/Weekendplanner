@@ -21,6 +21,7 @@ import { TransitSection } from './TransitSection';
 import { PlanDescription } from './PlanDescription';
 import { ScheduleList } from './ScheduleList';
 import { HutSection } from './HutSection';
+import { TourReport } from './TourReport';
 import { overnightRoutes } from '../../data/huts';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon, packingIcon } from '../miniIcons';
@@ -163,6 +164,8 @@ export function DetailView({ id }: { id: string | undefined }) {
         </div>
         <span className="tiny muted">Eigene Ergänzungen pro Ort im Editor der Liste («Zusätzlich mitnehmen»).</span>
       </details>
+
+      {s.activity !== 'ski' && <TourReport s={s} candidate={candidate} weekend={plan.weekend} checked={plan.startChecks?.[s.id] ?? []} onChange={reload} />}
 
       <HutSection candidate={candidate} />
 

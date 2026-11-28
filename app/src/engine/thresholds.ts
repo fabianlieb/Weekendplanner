@@ -285,6 +285,14 @@ export const THRESHOLDS = {
     minConditionScore: 40,
   },
 
+  /** Tourenmeldung (message to a trusted person) and the short checklist before the start. */
+  report: {
+    /** «Falls ich mich bis … nicht gemeldet habe»: this long after the planned arrival home, minutes. */
+    alarmAfterMinutes: 60,
+    /** Turn-around time: at the latest this long after the planned time at the top, minutes. */
+    turnAroundAfterMinutes: 30,
+  },
+
   /** «Aussicht auf den Walensee» in the plan description: lakes seen from the summit / spot. */
   view: {
     /** Lakes farther than this (air distance to the nearest water, km) are not named. */

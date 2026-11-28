@@ -10,7 +10,8 @@ import { googleMapsUrl, navigationTarget } from '../geo';
 import { NavigateIcon, SportIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
 import { Thumb, usePlaceMedia } from '../media';
-import { ShareButton } from './ShareButton';
+import { ShareButton, useShareLink } from './ShareButton';
+import { tourReportText, whatsappUrl } from '../tourReport';
 import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
@@ -47,6 +48,7 @@ export function PlanCard({
     onRemoved?.();
   };
   const { image } = usePlaceMedia(chosen.candidateId);
+  const shareLink = useShareLink(chosen, candidate);
   const departure = chosen.schedule[0];
   const back = chosen.schedule.at(-1);
   // A two-day plan is «today» on both days and over only after the second.
@@ -121,6 +123,11 @@ export function PlanCard({
           </a>
         )}
       </div>
+      {!past && (isToday || isTomorrow) && chosen.activity !== 'ski' && (
+        <a className="link-quiet" href={whatsappUrl(tourReportText(chosen, candidate, shareLink))} target="_blank" rel="noreferrer">
+          Tourenmeldung per WhatsApp schicken
+        </a>
+      )}
       {!past &&
         (confirming ? (
           <div className="remove-confirm">

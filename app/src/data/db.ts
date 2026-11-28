@@ -60,6 +60,8 @@ export interface WeekendPlan {
   radar?: RadarHit[];
   /** Packing list items ticked off, per suggestion id. */
   packed?: Record<string, string[]>;
+  /** Checklist before the start ticked off, per suggestion id. */
+  startChecks?: Record<string, string[]>;
   /** Tours that only lack today's Skitourenguru colour (would fit otherwise). */
   awaitingColour?: string[];
   /** Ad-hoc start point (current location) the plan was computed from. */

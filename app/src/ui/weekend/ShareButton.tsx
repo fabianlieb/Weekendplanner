@@ -11,7 +11,11 @@ import { encodeLine, parseGpx } from '../../data/tracks';
 import { encodeCompact, encodeCompactPlain, shortShareUrl } from '../shareCompact';
 import { useEffect, useMemo, useState } from 'react';
 
-export function ShareButton({ s, candidate, tall = false }: { s: Suggestion | PlanB; candidate: Candidate | undefined; tall?: boolean }) {
+/**
+ * Short link to the plan (with the route). The compressed link is prepared in advance, so a share
+ * sheet can open right on the tap; until then the uncompressed link is returned.
+ */
+export function useShareLink(s: Suggestion | PlanB, candidate: Candidate | undefined): string {
   const plan = useMemo(() => {
     const nav = candidate ? navigationTarget(candidate) : undefined;
     // Route: a catalogue line travels as a reference; an own GPX file as a simplified line.
@@ -25,7 +29,6 @@ export function ShareButton({ s, candidate, tall = false }: { s: Suggestion | Pl
       : undefined;
     return sharedPlanFrom(s, dayWithDate(s.day, s.date), packingList(s, candidate), nav ? { ...nav.point, label: nav.label } : undefined, route);
   }, [s, candidate]);
-  // The compressed short link is prepared in advance: the share sheet must open right on the tap.
   const [ready, setReady] = useState<string>();
   useEffect(() => {
     let alive = true;
@@ -34,9 +37,13 @@ export function ShareButton({ s, candidate, tall = false }: { s: Suggestion | Pl
       alive = false;
     };
   }, [plan]);
+  return ready ?? shortShareUrl(encodeCompactPlain(plan), window.location.href);
+}
+
+export function ShareButton({ s, candidate, tall = false }: { s: Suggestion | PlanB; candidate: Candidate | undefined; tall?: boolean }) {
+  const url = useShareLink(s, candidate);
 
   const share = async () => {
-    const url = ready ?? shortShareUrl(encodeCompactPlain(plan), window.location.href);
     const title = `${s.activityLabel}: ${s.candidateName}`;
     const text = `${title}, ${DAY_LABEL[s.day]}`;
     if (navigator.share) {
