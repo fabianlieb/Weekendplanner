@@ -8,6 +8,7 @@ import { SportIcon } from '../icons';
 import { Thumb, usePlaceMedia } from '../media';
 import { hasTrack } from '../../data/tracks';
 import { WeatherChips } from '../WeatherChips';
+import { activityHours, hoursText, suggestionTitle } from '../title';
 
 function riskShort(r: RiskInfo): string | undefined {
   if (!r.applies) return undefined;
@@ -46,13 +47,13 @@ export function SuggestionCard({
       <span className="card-head">
         <span className="card-head-text">
           <span className="card-top">
-            <span className="card-title">{s.candidateName}</span>
+            <span className="card-title">{suggestionTitle(s)}</span>
             {badge && <RiskBadge {...(s.risk.color ? { color: s.risk.color } : {})} text={badge} />}
           </span>
           <span className="card-sub">
             <SportIcon activity={s.activity} />
             {planB && <span className="tag planb">Plan B</span>}
-            {planB ? DAY_SHORT[s.day] : DAY_LABEL[s.day]} · {s.activityLabel}
+            {[planB ? DAY_SHORT[s.day] : DAY_LABEL[s.day], hoursText(activityHours(s.schedule, s.activity)), s.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ')}
             {!planB && s.isNew && <span className="accent"> · neu</span>}
             {hasTrack(candidate) && <span className="tag gps">GPS-Track</span>}
           </span>

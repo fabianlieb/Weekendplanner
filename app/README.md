@@ -122,6 +122,7 @@ iOS öffnet «URL öffnen» je nach Version **in Safari statt in der installiert
 
 1. **Donnerstag:** *Wochenende* öffnen. Die Startseite zeigt sofort Vorschläge mit deinen letzten Einstellungen und deinem Standort; sie aktualisiert sich **einmal pro Tag am Morgen** automatisch, sonst über «Aktualisieren».
    - **Risikofarben:** berechnet die App selbst aus SLF-Bulletin und SAC-Grad (siehe «Eigene Risikoberechnung»); nichts einzutragen.
+   - **Titel:** Jeder Vorschlag sagt, was es ist und wie lange es etwa dauert – «Skitag Savognin», «Kurze Skitour …» (unter 4 h), «Skitour …», «Lange Skitour …» (über 7 h), «Schneeschuhwanderung …», «Morgenwanderung Rigi Kulm» –, darunter «ca. 4,5 h» Zeit vor Ort (ohne Anreise und Fotostopp).
    - **Einstellungen:** eine Zeile wie «Sa ganz · So frei · 2 h Auto · Normal · Zuhause» – antippen öffnet Zeitbudget, Anreise (Auto oder ÖV, max. Stunden), Tagesform und Startpunkt → **Neu vorschlagen**. Die übliche Anreiseart stellst du unter *Profil → Präferenzen* ein; «Anpassen» ändert sie für ein Wochenende.
    - **Startpunkt «Standort»:** Liegt dein Standort weniger als 10 km von einem gespeicherten Startpunkt entfernt, gelten dessen Anreisezeiten; sonst schätzt die App ab dem Standort. Ohne Standortfreigabe rechnet sie ab dem gespeicherten Startpunkt (mit Hinweis). Der Standort bleibt auf dem Gerät.
    - Jede Karte zeigt das Wetter oben während der Aktivität, z. B. «−5 °C · Böen 25 km/h · 6 h Sonne · 12 cm Neuschnee», bei Bedarf «Nebelmeer wahrscheinlich».

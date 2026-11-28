@@ -13,6 +13,7 @@ import { DAY_SHORT } from '../../engine/texts';
 import type { Candidate, Suggestion } from '../../engine/types';
 import { PageHead, useAsync } from '../components';
 import { navigate } from '../router';
+import { suggestionTitle } from '../title';
 
 const WMTS = (layer: string, ext: 'jpeg' | 'png') => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
 const SWISSTOPO = '<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">© swisstopo</a>';
@@ -108,7 +109,7 @@ export function MapView() {
       if (kind === 'chosen') lines.unshift('Dein Plan');
       if (kind === 'planB') lines.unshift('Plan B');
       const at = s.activity === 'photo' ? c.summit : c.valley;
-      add(at.lat, at.lon, kind, label, popup(s.candidateName, lines, s.id));
+      add(at.lat, at.lon, kind, label, popup(suggestionTitle(s), lines, s.id));
       if (hasTrack(c)) {
         void loadTrack(db, c).then((t) => {
           if (t) L.polyline(t.lines, { color: kind === 'planB' ? '#111111' : '#d52b1e', weight: 3, opacity: 0.85 }).addTo(map);

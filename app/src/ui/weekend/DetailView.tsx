@@ -20,6 +20,7 @@ import { shortDate } from '../../engine/texts';
 import { TransitSection } from './TransitSection';
 import { WeatherChips, scheduleIcon } from '../WeatherChips';
 import { MiniIcon, packingIcon } from '../miniIcons';
+import { activityHours, hoursText, suggestionTitle } from '../title';
 
 export function DetailView({ id }: { id: string | undefined }) {
   const db = getDb();
@@ -74,8 +75,8 @@ export function DetailView({ id }: { id: string | undefined }) {
       {back}
       <PageHead
         icon={<SportIcon activity={s.activity} />}
-        overline={`${isPlanB ? 'Plan B · ' : ''}${s.activityLabel} · ${dayWithDate(s.day, s.date)}`}
-        title={s.candidateName}
+        overline={[isPlanB ? 'Plan B' : undefined, dayWithDate(s.day, s.date), hoursText(activityHours(s.schedule, s.activity))].filter(Boolean).join(' · ')}
+        title={suggestionTitle(s)}
         {...(s.region ? { lead: s.region } : {})}
       />
 

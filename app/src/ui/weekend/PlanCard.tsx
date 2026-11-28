@@ -13,6 +13,7 @@ import { ShareButton } from './ShareButton';
 import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
+import { activityHours, hoursText, suggestionTitle } from '../title';
 
 /** From this hour on the day before, the evening check is the main action. */
 const CHECK_FROM_HOUR = 16;
@@ -53,9 +54,9 @@ export function PlanCard({
       </div>
       <button type="button" className="plan-title card-head" onClick={() => navigate('detail', { id: chosen.id })}>
         <span className="card-head-text">
-          <span className="card-title">{chosen.candidateName}</span>
+          <span className="card-title">{suggestionTitle(chosen)}</span>
           <span className="card-sub">
-            <SportIcon activity={chosen.activity} /> {chosen.activityLabel}
+            <SportIcon activity={chosen.activity} /> {[hoursText(activityHours(chosen.schedule, chosen.activity)), chosen.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ') || chosen.activityLabel}
           </span>
         </span>
         <Thumb image={image} size={72} />

@@ -8,6 +8,7 @@ import { formatClock } from '../format';
 import { navigate } from '../router';
 import { RiskBlock } from './RiskBlock';
 import { SuggestionCard } from './SuggestionCard';
+import { suggestionTitle } from '../title';
 
 const departure = (s: Suggestion) => s.schedule[0]?.time;
 
@@ -94,7 +95,7 @@ export function CheckView() {
           <span className="overline-sm">
             {p.activityLabel} · {DAY_LABEL[p.day]}
           </span>
-          <span className="card-title">{p.candidateName}</span>
+          <span className="card-title">{suggestionTitle(p)}</span>
           <span className="card-text">
             Prognose stabil{p.risk.color ? `, weiter ${p.risk.color === 'green' ? 'grün' : p.risk.color === 'orange' ? 'orange' : 'rot'}` : ''}.
             {dep !== undefined ? ` Abfahrt ${formatTime(dep)}.` : ''}
@@ -124,7 +125,7 @@ export function CheckView() {
       {head}
       <h2 className="verdict switch">{CHECK_SWITCH}</h2>
       <span className="small">
-        <strong>{chosen.activityLabel} {chosen.candidateName}</strong> ({DAY_LABEL[chosen.day]}) – Grund: {result.reason}
+        <strong>{suggestionTitle(chosen)}</strong> ({DAY_LABEL[chosen.day]}) – Grund: {result.reason}
       </span>
       {riskMissing && (
         <Notice tone="warn">
