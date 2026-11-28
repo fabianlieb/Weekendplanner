@@ -6,6 +6,9 @@ import { CandidateEditor } from './admin/CandidateEditor';
 import { CandidatesScreen } from './admin/CandidatesScreen';
 import { CatalogDetail } from './admin/CatalogDetail';
 import { ProfileScreen } from './admin/ProfileScreen';
+import { LogbookScreen } from './profile/LogbookScreen';
+import { PreferencesScreen } from './profile/PreferencesScreen';
+import { ProfileHub } from './profile/ProfileHub';
 import { TravelTable } from './admin/TravelTable';
 import { Attribution, Notice, Toast } from './components';
 import { ListIcon, MapIcon, ProfileIcon, WeekendIcon } from './icons';
@@ -75,7 +78,16 @@ export function App() {
       );
       break;
     case 'profile':
-      content = <ProfileScreen welcome={p.welcome === '1'} />;
+      content =
+        p.page === 'log' ? (
+          <LogbookScreen />
+        ) : p.page === 'prefs' ? (
+          <PreferencesScreen />
+        ) : p.page === 'me' || p.welcome === '1' ? (
+          <ProfileScreen welcome={p.welcome === '1'} />
+        ) : (
+          <ProfileHub />
+        );
       break;
     case 'backup':
       content = <BackupScreen />;

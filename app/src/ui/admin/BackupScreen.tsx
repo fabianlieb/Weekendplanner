@@ -43,8 +43,8 @@ export function BackupScreen() {
 
   return (
     <div className="stack">
-      <button type="button" className="back-link" onClick={() => navigate('profile')}>
-        ‹ Profil
+      <button type="button" className="back-link" onClick={() => navigate('profile', { page: 'prefs' })}>
+        ‹ Präferenzen
       </button>
       <PageHead overline="Profil" title="Backup & Import" />
       <Notice>Deine Daten liegen nur auf diesem Gerät. Mach regelmässig ein Backup, z. B. nach jedem Wochenende.</Notice>

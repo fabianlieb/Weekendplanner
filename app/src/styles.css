@@ -1401,3 +1401,91 @@ details.risk-more summary::-webkit-details-marker {
 .profile-top {
   fill: var(--accent);
 }
+
+/* --- Profile hub, logbook, preferences ---------------------------------------- */
+.hub-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ink);
+}
+.hub-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.hub-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.hub-text strong {
+  font-size: 18px;
+}
+.hub-arrow {
+  font-size: 24px;
+  color: var(--muted);
+}
+
+.log-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.log-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.log-map {
+  height: 260px;
+  border: 1px solid var(--ink);
+  margin: 0 calc(-1 * var(--gutter));
+  z-index: 0;
+}
+.log-list,
+.pref-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.log-row,
+.pref-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.log-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.log-status {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.log-status.done {
+  color: var(--risk-green);
+}
+.log-status.not_done {
+  color: var(--accent);
+}
+.log-row.planned {
+  opacity: 0.75;
+}

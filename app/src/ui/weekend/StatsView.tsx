@@ -25,8 +25,8 @@ export function StatsView() {
 
   return (
     <>
-      <button type="button" className="back-link" onClick={() => navigate('profile')}>
-        ‹ Profil
+      <button type="button" className="back-link" onClick={() => navigate('profile', { page: 'log' })}>
+        ‹ Tourenbuch
       </button>
       <PageHead overline="Testphase" title="Auswertung" lead={`${s.weekends} von ${TEST_WEEKENDS} Testwochenenden erfasst`} />
 

@@ -77,7 +77,7 @@ Neue Versionen lädt die installierte App beim nächsten Öffnen automatisch (Se
 **Wichtig:**
 
 - Die Home-Bildschirm-App hat **eigene Daten**, getrennt von Safari. Was du in einem Safari-Tab einträgst, sieht die App nicht. Läuft die Seite in Safari, zeigt sie einen Hinweis.
-- Home-Bildschirm-Apps sind von Safaris 7-Tage-Löschung ausgenommen. Trotzdem: **regelmässig ein Backup** machen (*Profil → Backup & Import → Backup als JSON speichern* → «In Dateien sichern»).
+- Home-Bildschirm-Apps sind von Safaris 7-Tage-Löschung ausgenommen. Trotzdem: **regelmässig ein Backup** machen (*Profil → Präferenzen → Backup und Import → Backup als JSON speichern* → «In Dateien sichern»).
 - Startpunkte: Koordinaten als `47.3769, 8.5417` oder direkt aus swisstopo als LV95 (`2'683'000, 1'248'000`) einfügen, oder «Aktueller Standort».
 - Offline: Die App selbst, die zuletzt berechneten Vorschläge und das zuletzt geladene Wetter sind offline verfügbar. Neues Wetter braucht Netz.
 
@@ -181,7 +181,7 @@ In der Liste markiert der **Stern** einen Ort für die Merkliste. Bei jeder Aktu
 
 ### Feedback
 
-Am Sonntagabend bewertest du jeden der 3 Vorschläge mit «Passt» oder «Passt nicht», dazu umgesetzt ja/nein und die Strenge. Die Auswertung (Profil → Auswertung) zeigt Umsetzungsrate, Ø passende Vorschläge und die Trefferquote pro Sportart.
+Am Sonntagabend bewertest du jeden der 3 Vorschläge mit «Passt» oder «Passt nicht», dazu umgesetzt ja/nein und die Strenge. Die Auswertung (Profil → Tourenbuch → Auswertung) zeigt Umsetzungsrate, Ø passende Vorschläge und die Trefferquote pro Sportart.
 
 ### Karte
 
@@ -192,6 +192,14 @@ Der Tab **Karte** zeigt die Vorschläge (1–3), Plan B (B), deinen gewählten P
 Zweimal täglich (ca. 05:20 und 16:20) holt der Deploy-Workflow die Schneehöhen der SLF-Messstationen (IMIS, Versuchsfelder) und legt sie als `data/snow.json` zur App (die SLF-Schnittstelle erlaubt keinen direkten Abruf aus dem Browser). Für jeden Ort nimmt die App die nächste Station im Höhenband der Route (12 km, Start − 200 m bis Gipfel + 300 m, höchstens 2 Tage alt). Der Detailplan zeigt dann z. B. «Schnee gemessen: 51 cm, Neuschnee 3 Tage 0 cm · Station Wanne 1701 m (8 km)». Liegt bei einer **Skitour weniger als 40 cm** bzw. bei einem **Schneeschuh-Trail weniger als 30 cm**, wird der Ort nicht vorgeschlagen («zu wenig Schnee»). Ohne Station in der Nähe oder ohne Daten ändert sich nichts. Für den Dev-Server: `node scripts/build-snow.mjs --public`.
 
 Webcams sind nicht eingebaut: Eine freie Quelle ohne Schlüssel und ohne Scraping, die zuverlässig die Webcams beim Ort liefert, habe ich nicht gefunden.
+
+### Profil
+
+Der Tab **Profil** hat drei Seiten:
+
+- **Tourenbuch:** alle Wochenenden mit gewähltem Plan, neueste zuerst, mit Ergebnis aus dem Feedback (gemacht, nicht umgesetzt, ohne Rückmeldung, geplant), Höhenmetern und Bewertung; oben die Summe (gemacht, Höhenmeter, pro Sportart) und eine Karte der gemachten Touren; unten die Auswertung der Testphase.
+- **Präferenzen:** was die App aus deinen Wahlen und Bewertungen gelernt hat (Punkte pro Sportart und Ort) mit «Gelerntes zurücksetzen», dazu Backup und Import.
+- **Über mich:** Sportarten und Niveau, Material, Kondition, Startpunkte (mit Anreiseart).
 
 ### Die App lernt mit
 
@@ -243,7 +251,7 @@ Grundlage ist die **Grafische Reduktionsmethode** aus dem Merkblatt «Achtung La
 
 ## JSON-Format der eigenen Liste
 
-Unter *Profil → Backup & Import → JSON-Datei wählen* lassen sich zwei Formate importieren. Ungültige Dateien werden mit Fehlerliste abgelehnt, es wird dann nichts geändert.
+Unter *Profil → Präferenzen → Backup und Import → JSON-Datei wählen* lassen sich zwei Formate importieren. Ungültige Dateien werden mit Fehlerliste abgelehnt, es wird dann nichts geändert.
 
 ### 1. Kandidatenliste (eigene Liste, wird immer zusammengeführt)
 

@@ -114,12 +114,24 @@ async function routedPool(
 /** Learned preferences: ratings from feedback and the plans chosen on earlier weekends. */
 export async function loadPreferences(db: PlannerDB, feedback: readonly Feedback[], currentWeekend: IsoDate): Promise<Preferences> {
   const plans = await listWeekendPlans(db);
+  // «Gelerntes zurücksetzen» in Präferenzen: only signals from weekends after the reset count.
+  const since = ((await db.settings.get(LEARNING_SINCE_KEY))?.value as IsoDate | undefined) ?? '';
   const choices = plans
-    .filter((p) => p.weekend !== currentWeekend)
+    .filter((p) => p.weekend !== currentWeekend && p.weekend > since)
     .map((p) => p.chosen ?? (p.chosenId ? findSuggestion(p, p.chosenId) : undefined))
     .filter((s): s is Suggestion => !!s)
     .map((s) => ({ candidateId: s.candidateId, activity: s.activity }));
-  return learnPreferences(feedback, choices);
+  return learnPreferences(
+    feedback.filter((f) => f.weekend > since),
+    choices,
+  );
+}
+
+/** Settings key: weekends up to this date are ignored by the learning. */
+export const LEARNING_SINCE_KEY = 'learningSince';
+
+export async function resetLearning(db: PlannerDB, today: IsoDate): Promise<void> {
+  await db.settings.put({ key: LEARNING_SINCE_KEY, value: today });
 }
 
 /** Public transport: timetable lookups for the given candidates first (cached afterwards). */

@@ -10,6 +10,7 @@ import { Choice, Field, Notice, PageHead, Section, showToast, useAsync } from '.
 import { formatCoordinates, parseCoordinatesOrLink as parseCoordinates } from '../geo';
 import { ACTIVITY_NAME, EQUIPMENT_LABEL, LEVEL_TEXT } from '../labels';
 import { navigate } from '../router';
+import { BackToProfile } from '../profile/ProfileHub';
 
 const EQUIPMENT_ORDER: Equipment[] = ['alpine_ski', 'touring_ski', 'skins', 'avalanche_kit', 'snowshoes', 'camera', 'tripod'];
 
@@ -104,7 +105,8 @@ export function ProfileScreen({ welcome }: { welcome: boolean }) {
 
   return (
     <>
-      <PageHead overline="Profil" title="Über dich" lead={saved ? 'Gespeichert.' : 'Änderungen werden automatisch gespeichert.'} />
+      {!welcome && <BackToProfile />}
+      <PageHead overline="Profil" title="Über mich" lead={saved ? 'Gespeichert.' : 'Änderungen werden automatisch gespeichert.'} />
       {welcome && <Notice>Willkommen. Sag der App, welche Sportarten du machst, was du hast und wo du startest. Alles bleibt auf diesem Gerät.</Notice>}
 
       <Section title="Sportarten und Niveau">
@@ -260,16 +262,6 @@ export function ProfileScreen({ welcome }: { welcome: boolean }) {
         </button>
       )}
 
-      <Section title="Daten">
-        <div className="grid-2">
-          <button type="button" className="btn" onClick={() => navigate('backup')}>
-            Backup & Import
-          </button>
-          <button type="button" className="btn" onClick={() => navigate('stats')}>
-            Auswertung
-          </button>
-        </div>
-      </Section>
     </>
   );
 }
