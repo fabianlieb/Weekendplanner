@@ -277,6 +277,33 @@ export const THRESHOLDS = {
     /** ... and its condition score is still at least this. */
     minConditionScore: 40,
   },
+
+  /** «Aussicht auf den Walensee» in the plan description: lakes seen from the summit / spot. */
+  view: {
+    /** Lakes farther than this (air distance to the nearest water, km) are not named. */
+    lakeMaxKm: 40,
+    /** Prominence = area km² / distance km²; below this a lake is too small or too far to mention. */
+    lakeMinProminence: 0.08,
+    /** The place must be at least this much higher than the lake surface, m. */
+    minHeightAboveLake: 150,
+    /** Lakes checked for a line of sight (the most prominent first), and named at most. */
+    lakesChecked: 3,
+    lakesNamed: 2,
+    /** Points on the water tried per lake: at most this many, this far apart, within this much of the nearest. */
+    targetsPerLake: 4,
+    targetGapM: 1500,
+    targetSpreadKm: 8,
+    /** Eye height above the ground, m; the viewer may walk this far towards the lake and this much down (plateau edge). */
+    eyeHeight: 2,
+    placeRadiusM: 500,
+    placeDropM: 200,
+    /** The last metres before the water are ignored (shore, embankments). */
+    shoreM: 80,
+    /** Terrain may stick out this much above the sightline (model noise), m. */
+    toleranceM: 3,
+    /** Refraction coefficient for the earth curvature. */
+    refraction: 0.13,
+  },
 } as const;
 
 export type Thresholds = typeof THRESHOLDS;

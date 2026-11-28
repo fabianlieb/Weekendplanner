@@ -18,6 +18,7 @@ import { RiskBlock } from './RiskBlock';
 import { SLF_URL } from '../../data/snow';
 import { shortDate } from '../../engine/texts';
 import { TransitSection } from './TransitSection';
+import { PlanDescription } from './PlanDescription';
 import { WeatherChips, scheduleIcon } from '../WeatherChips';
 import { MiniIcon, packingIcon } from '../miniIcons';
 import { activityHours, hoursText, suggestionTitle } from '../title';
@@ -100,6 +101,8 @@ export function DetailView({ id }: { id: string | undefined }) {
           </span>
         )}
       </div>
+
+      <PlanDescription s={s} candidate={candidate} />
 
       <Section title="Zeitplan" aside={`${formatDuration(s.travel.minutes)} ${transit ? 'ÖV' : 'Auto'}${s.travel.estimated ? ' (geschätzt)' : ''} ab ${s.travel.startPointName}`}>
         <ol className="schedule">

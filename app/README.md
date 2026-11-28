@@ -159,6 +159,13 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 - **Höhenprofil:** Unter der Routenkarte zeigt die App das Höhenprofil aus dem swisstopo-Höhenmodell (Höhendienst api3.geo.admin.ch, swissALTI3D) mit Aufstieg, Abstieg, höchstem Punkt und Länge. Einmal geladen, bleibt es 180 Tage im Gerät; ohne Daten erscheint nichts.
 - **Route in der Karten-App öffnen:** Bei Katalog-Routen öffnen die Knöpfe «swisstopo» und «Guru Maps» die Route direkt in der jeweiligen App. Beide Apps laden die GPX-Datei von einer öffentlichen Adresse; deshalb erzeugt `npm run build` (Schritt `scripts/build-gpx.mjs`) aus `scripts/route-lines.json` eine GPX-Datei pro Route unter `catalog/gpx/` (rund 44 MB, wird mit der App auf GitHub Pages veröffentlicht, aber nicht vorgeladen). Links: swisstopo `https://swisstopo.app/u/<GPX-URL in Base64>` (offizieller Routen-Link), Guru Maps `guru://open?url=<GPX-URL>`. Eine eigene GPX-Datei hat keine öffentliche Adresse: «GPX teilen» und im Teilen-Menü die App wählen.
 
+### Was gemacht wird (Kurzbeschreibung)
+
+Im Detailplan steht zwischen Wetter und Zeitplan in ein bis zwei Sätzen, was ansteht, zum Beispiel «Morgenwanderung zum Chäserrugg (2262 m) mit Fotostopp im Morgenlicht und Aussicht auf den Walensee. Rund 15 Minuten Fussweg, am Spot um 07:05; Blue Hour ab 07:20, Sonnenaufgang um 07:52.» Bei Touren: Start und Ziel aus dem Routennamen, Höhenmeter, SAC-Grad, Gipfelzeit, Rückkehr und ein allfälliger Fotostopp.
+
+- **Aussicht auf einen See:** Die App kennt die 77 grösseren Schweizer Seen ab 0,5 km² (swissNAMES3D, einmalig erzeugt mit `node scripts/build-lakes.mjs` → `src/data/lakes.json`, mit Punkten auf dem Wasser und Seehöhe). Genannt wird ein See, wenn er im Verhältnis zu seiner Grösse nah genug ist (`THRESHOLDS.view`), mindestens 150 m tiefer liegt und eine **Sichtlinie** besteht: Das swisstopo-Höhenprofil zwischen Gipfel bzw. Spot und dem Wasser darf nirgends über die Linie ragen (Erdkrümmung und Refraktion eingerechnet; man darf bis 500 m Richtung See und höchstens 200 m tiefer gehen, etwa an den Rand eines Gipfelplateaus). An geo.admin.ch gehen nur die Koordinaten des Orts. Das Ergebnis bleibt pro Ort im Gerät; ohne Internet steht der Satz ohne Aussicht.
+- **Artikel:** «auf den Chäserrugg», «aufs Stanserhorn», «zur Carschinahütte» nur, wenn das Geschlecht aus der Namensendung klar ist; sonst neutral «zum Gipfel Schären» bzw. «zum Fotospot Rigi Kulm».
+
 ### Kalender
 
 Der Kalender-Knopf (im Detailplan und in «Dein Plan») erzeugt einen Termin (.ics) von der Abfahrt bis zur Rückkehr mit Ort, Wetter, Risikohinweis, Zeitplan, Packliste und Navigationslink sowie zwei Erinnerungen: **am Vorabend um 18:00** («Vorabend-Check») und **30 min vor der Abfahrt**. Er bietet zwei Wege:
@@ -423,6 +430,7 @@ app/
 - **Sonne & Mond:** lokal mit [suncalc](https://github.com/mourner/suncalc).
 - **Karten:** Links auf [map.geo.admin.ch](https://map.geo.admin.ch) (swisstopo).
 - **Bilder:** Wikipedia (de/fr/it/en), Wikidata, Wikimedia Commons – Lizenz und Urheber pro Bild im Detailplan.
+- **Seen und Sichtlinie:** swisstopo swissNAMES3D (Seenamen und -flächen), swissALTI3D über den Profil- und Höhendienst von api3.geo.admin.ch.
 - **Routenlinien:** geo.admin.ch (© swisstopo / SAC, ASTRA / SchweizMobil).
 - **Schrift:** Inter (SIL Open Font License), lokal eingebunden.
 
