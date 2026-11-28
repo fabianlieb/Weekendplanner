@@ -33,6 +33,8 @@ export const THRESHOLDS = {
     hutStartBeforeSunrise: 30,
     /** Break at the hut between the tour and the way down (pack up, drink), minutes. */
     hutBreakMinutes: 30,
+    /** Planning on the day itself: leave at the earliest this long after now (getting ready), minutes. */
+    readyMinutes: 20,
     /** Two days are worth a longer journey: the travel limit is this much higher, minutes. */
     overnightExtraTravelMinutes: 60,
     /** Minutes at the photo spot before the light event (setting up). */

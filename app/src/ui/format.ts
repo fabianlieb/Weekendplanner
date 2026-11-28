@@ -37,6 +37,7 @@ export const EXCLUSION_LABEL: Partial<Record<ExclusionReason, string>> = {
   travel_unknown: 'Startpunkt fehlt',
   time_budget: 'passt nicht ins Zeitbudget',
   start_too_early: 'Start vor deiner frühesten Abfahrt',
+  too_late_today: 'heute zu spät',
   approach_too_long: 'Fussweg zum Fotospot zu lang',
   lift_unknown: 'Bergbahn-Zeiten fehlen',
   lift_closed: 'Bergbahn fährt zur Lichtzeit nicht',

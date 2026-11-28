@@ -64,12 +64,28 @@ export interface EngineContext {
   snow?: Readonly<Record<string, SnowObservation>>;
   /** Official SLF danger per candidate id (tours and trails). */
   slf?: Readonly<Record<string, SlfDanger>>;
+  /**
+   * Now, minutes since midnight of `today` (Zurich). Options today then start at the earliest after
+   * now (plus time to get ready); what is over is not suggested. Undefined: the whole day counts.
+   */
+  nowMinutes?: number;
   /** Area per candidate id (see areas.ts) and the areas of the Tourenbuch, for «Neue Region». */
   areas?: Readonly<Record<string, string>>;
   visitedAreas?: readonly string[];
 }
 
 /** «Neue Region»: only with a Tourenbuch (else every place would be new). */
+/** Earliest departure on a date: the profile's, and on the day itself not before now. */
+export function earliestOn(ctx: EngineContext, date: IsoDate): { earliest: number; raised: boolean } {
+  const base = ctx.profile.earliestStart;
+  if (date !== ctx.today || ctx.nowMinutes === undefined) return { earliest: base, raised: false };
+  const now = ctx.nowMinutes + THRESHOLDS.time.readyMinutes;
+  return now > base ? { earliest: now, raised: true } : { earliest: base, raised: false };
+}
+
+/** «Start vor deiner frühesten Abfahrt» on the day itself means: today it is too late. */
+const lateToday = (reason: ExclusionReason, raised: boolean): ExclusionReason => (raised && reason === 'start_too_early' ? 'too_late_today' : reason);
+
 function discovery(ctx: EngineContext, c: Candidate): { bonus: number; newArea?: string } {
   const area = ctx.areas?.[c.id];
   if (!area || !ctx.visitedAreas?.length || ctx.visitedAreas.includes(area)) return { bonus: 0 };
@@ -189,6 +205,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
         const hasWeather = !!w && !!w.summit[date] && !!w.valley[date];
         if (!hasWeather) reasons.push('weather_missing');
 
+        const { earliest, raised } = earliestOn(ctx, date);
         const astroValley = astro(date, c.valley);
         const astroSummit = astro(date, c.summit);
         const timingResult =
@@ -197,11 +214,11 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
                 option,
                 travelMinutes: travel.minutes,
                 budget,
-                earliestStart: profile.earliestStart,
+                earliestStart: earliest,
                 astro: activity === 'photo' ? astroSummit : astroValley,
               })
             : undefined;
-        if (timingResult && !timingResult.ok) reasons.push(timingResult.reason);
+        if (timingResult && !timingResult.ok) reasons.push(lateToday(timingResult.reason, raised));
 
         const timing = timingResult?.ok ? timingResult.timing : undefined;
         const cond = timing && w && hasWeather ? evaluateConditions({ candidate: c, activity, slot, date, weather: w, astro: astroSummit, window: timing.window }) : undefined;
@@ -233,7 +250,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
             date,
             timing,
             startPoint,
-            earliestStart: profile.earliestStart,
+            earliestStart: earliest,
             budgetMinutes: THRESHOLDS.time.budgetHours[budget] * 60,
             flexibleStart: activity === 'ski',
             weather: ctx.weather,
@@ -314,7 +331,7 @@ function evaluateOvernight(a: {
   const { ctx, c, activity, travel, startPoint, cap, sat, sun, astro } = a;
   const o = c.overnight;
   if (!o || !a.evaluated || !sat || !sun) return undefined;
-  const { profile, input } = ctx;
+  const { input } = ctx;
   const option: Option = { candidate: c, activity, day: 'sat', date: sat, slot: 'day' };
   const reasons = [...a.base];
   if (input.budget.sat === 'free' || input.budget.sun === 'free') reasons.push('day_free');
@@ -324,12 +341,13 @@ function evaluateOvernight(a: {
   if (!hasWeather) reasons.push('weather_missing');
 
   const hut = { lat: o.hut.lat, lon: o.hut.lon, elevation: o.hut.elevation };
+  const { earliest, raised } = earliestOn(ctx, sat);
   const astroHut2 = astro(sun, hut);
   const timingResult =
     travel && input.budget.sat !== 'free' && input.budget.sun !== 'free'
-      ? computeOvernightTiming({ candidate: c, travelMinutes: travel.minutes, budgets: [input.budget.sat, input.budget.sun], earliestStart: profile.earliestStart, astro: [astro(sat, c.valley), astroHut2] })
+      ? computeOvernightTiming({ candidate: c, travelMinutes: travel.minutes, budgets: [input.budget.sat, input.budget.sun], earliestStart: earliest, astro: [astro(sat, c.valley), astroHut2] })
       : undefined;
-  if (timingResult && !timingResult.ok) reasons.push(timingResult.reason);
+  if (timingResult && !timingResult.ok) reasons.push(lateToday(timingResult.reason, raised));
   const timing = timingResult?.ok ? timingResult.timing : undefined;
 
   const days = timing && w && hasWeather

@@ -23,6 +23,7 @@ const WHY: Record<ExclusionReason, string> = {
   time_budget: 'passt nicht ins Zeitbudget',
   day_free: 'Tag ist als frei markiert',
   start_too_early: 'Start wäre vor deiner frühesten Abfahrt',
+  too_late_today: 'heute zu spät (Abfahrt wäre schon vorbei)',
   approach_too_long: 'Fussweg zum Fotospot zu lang (über 90 min, gerechnet ab Parkplatz bzw. Talpunkt)',
   lift_unknown: 'Bergbahn: erste Bergfahrt und letzte Talfahrt fehlen (im Editor eintragen)',
   lift_closed: 'Bergbahn fährt zur Lichtzeit nicht',

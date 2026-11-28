@@ -152,6 +152,7 @@ export function computeOvernightTiming(input: {
   const hutArrival = activityStart + ascent;
   if (hutArrival > latestArrival) return { ok: false, reason: 'daylight' };
   const departure = activityStart - travel - buffer;
+  if (departure < earliestStart) return { ok: false, reason: 'start_too_early' };
   if (hutArrival - departure > cfg.budgetHours[budgets[0]] * 60) return { ok: false, reason: 'time_budget' };
 
   // Day 2: tour from the hut, then down

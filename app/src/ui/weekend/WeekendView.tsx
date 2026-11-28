@@ -10,7 +10,7 @@ import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates
 import { asksTrainedGroup } from '../../engine/profile';
 import { TRAINED_GROUP_QUESTION, shortDate } from '../../engine/texts';
 import type { Candidate, DayForm, MaxTravelHours, Profile, TimeBudget, TravelMode, WeekendInput } from '../../engine/types';
-import { upcomingWeekend, weekday, zurichHour, zurichToday } from '../../engine/util';
+import { upcomingWeekend, weekday, zurichHour, zurichMinutes, zurichToday } from '../../engine/util';
 import { Choice, Notice, PageHead, Section } from '../components';
 import { formatClock } from '../format';
 import { RefreshIcon } from '../icons';
@@ -92,7 +92,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       const inp: WeekendInput = { ...DEFAULT_INPUT, ...(last ?? {}), startPointId: choice, trainedGroupConfirmed: false };
       setInput(inp);
       setPlan(existing);
-      if (candidates.length > 0 && needsAutoCompute(existing, today, hour)) await compute(inp, profile);
+      if (candidates.length > 0 && needsAutoCompute(existing, today, hour, zurichMinutes(new Date(), today))) await compute(inp, profile);
     })();
     // runs once on open
   }, []);
@@ -259,7 +259,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
 
       <div className="status-line">
         <span className="tiny muted grow">
-          {busy ? 'Aktualisiere mit aktuellem Wetter …' : plan ? `Stand ${formatClock(plan.createdAt)} · aktualisiert sich jeden Morgen` : ''}
+          {busy ? 'Aktualisiere mit aktuellem Wetter …' : plan ? `Stand ${formatClock(plan.createdAt)} · aktualisiert sich jeden Morgen und ohne gewählten Plan, sobald ein Vorschlag vorbei ist` : ''}
         </span>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void compute(input, profile)}>
           <RefreshIcon /> Aktualisieren

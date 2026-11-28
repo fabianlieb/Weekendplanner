@@ -271,13 +271,13 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
   const found = await discoveryContext(db, pool, [...own, ...catalog], feedback, slfData.regions, today, weekendKey(today));
   const likely =
     startPoint?.mode === 'transit'
-      ? evaluateOptions({ profile, input, candidates: pool, riskEntries, weather, today, feedback, preferences, snow, slf, ...found })
+      ? evaluateOptions({ profile, input, candidates: pool, riskEntries, weather, today, feedback, preferences, snow, slf, ...found, nowMinutes: zurichMinutes(now, today) })
           .valid.sort((a, b) => b.total - a.total)
           .map((o) => o.option.candidate.id)
       : [];
   const candidates = await withTransit(db, pool, startPoint, [...new Set(likely)], run);
 
-  const ctx = { profile, input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf, ...found };
+  const ctx = { profile, input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf, ...found, nowMinutes: zurichMinutes(now, today) };
   const result = suggest(ctx);
   const validIds = new Set(evaluateOptions(ctx).valid.map((o) => o.option.candidate.id));
   const weekend = weekendKey(today);
@@ -313,9 +313,15 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
  * Opening the weekend screen computes automatically only when there is no plan yet, or once a day
  * (first opening from AUTO_UPDATE_FROM_HOUR on). Otherwise the stored suggestions stay; updating is manual.
  */
-export function needsAutoCompute(plan: WeekendPlan | undefined, today: IsoDate, hour: number): boolean {
+/**
+ * Compute again: no plan yet, once per day from the morning, and – without a chosen plan – as soon
+ * as a suggestion is over (e.g. Saturday evening: then the suggestions are for Sunday).
+ */
+export function needsAutoCompute(plan: WeekendPlan | undefined, today: IsoDate, hour: number, minutes: number = hour * 60): boolean {
   if (!plan) return true;
-  return plan.computedOn !== today && hour >= AUTO_UPDATE_FROM_HOUR;
+  if (plan.computedOn !== today && hour >= AUTO_UPDATE_FROM_HOUR) return true;
+  if (plan.chosenId) return false;
+  return [...plan.suggestions, ...(plan.planB ? [plan.planB] : [])].some((s) => s.date < today || (s.date === today && (s.schedule[0]?.time ?? 0) < minutes));
 }
 
 export function chosenSuggestion(plan: WeekendPlan): Suggestion | undefined {
@@ -483,7 +489,7 @@ export async function explainCandidate(db: PlannerDB, candidateId: string, opts:
   const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
   const slf = slfByCandidate([candidate], slfData, now);
   const found = await discoveryContext(db, [candidate], [...own, ...catalog], feedback, slfData.regions, today, plan.weekend);
-  const ev = evaluateOptions({ profile, input: plan.input, candidates: [candidate], riskEntries, weather, today, feedback, preferences, snow, slf, ...found });
+  const ev = evaluateOptions({ profile, input: plan.input, candidates: [candidate], riskEntries, weather, today, feedback, preferences, snow, slf, ...found, nowMinutes: zurichMinutes(now, today) });
   const scores = [...plan.suggestions].map((s) => s.score);
   return {
     status: 'evaluated',

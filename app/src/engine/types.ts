@@ -443,6 +443,7 @@ export type ExclusionReason =
   | 'time_budget'
   | 'day_free'
   | 'start_too_early'
+  | 'too_late_today'
   | 'approach_too_long'
   | 'lift_unknown'
   | 'lift_closed'

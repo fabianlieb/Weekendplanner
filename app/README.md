@@ -215,6 +215,12 @@ Nur bei Skitouren: im Detailplan als aufklappbarer Abschnitt «Tourenmeldung» (
 
 Darunter eine kurze **Checkliste vor dem Start** (pro Plan abgehakt, nur im Gerät): Tourenmeldung geschickt, Lawinenbulletin von heute gelesen und LVS mit Gruppencheck (nur Lawinengelände), Handy geladen mit Notruf 1414/112, Umkehrzeit (geplante Zeit oben + 30 min), Stirnlampe bei Touren im Dunkeln.
 
+### Planen, wann du willst
+
+Die Vorschläge gelten immer für das kommende bzw. laufende Wochenende (Samstag und Sonntag), egal an welchem Tag du die App öffnest. Am Wochenende selbst zählt die Uhrzeit: Für heute ist die früheste Abfahrt jetzt plus 20 Minuten (`THRESHOLDS.time.readyMinutes`) – eine Tour kann also auch später starten, wenn das Tageslicht reicht; was nicht mehr geht, steht unter «heute zu spät». Am Samstagabend gibt es so nur noch Vorschläge für Sonntag, am Sonntag nur für den Rest des Sonntags.
+
+Automatisch neu gerechnet wird beim Öffnen: ohne Vorschläge, einmal pro Tag ab 05:00 und – solange kein Plan gewählt ist – sobald ein Vorschlag vorbei ist. Ein gewählter Plan bleibt; der Vorabend- und Morgen-Check prüfen ihn wie bisher.
+
 ### Hütten mit Übernachtung (zwei Tage)
 
 Sind Samstag **und** Sonntag frei (Zeitbudget nicht «frei»), schlägt die App auch Zweitagestouren mit einer Nacht in einer Hütte vor, etwa «Zweitages-Skitour Lidernenhütte SAC und Spilauer Stock»: Samstag Anreise und Aufstieg zur Hütte, Sonntag eine Tour ab der Hütte (falls vorhanden) und Abstieg bzw. Abfahrt ins Tal auf dem Zustieg.
