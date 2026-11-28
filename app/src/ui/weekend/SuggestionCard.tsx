@@ -55,6 +55,7 @@ export function SuggestionCard({
             {planB && <span className="tag planb">Plan B</span>}
             {[s.overnight ? (planB ? 'Sa–So' : 'Samstag–Sonntag') : planB ? DAY_SHORT[s.day] : DAY_LABEL[s.day], durationText(s), s.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ')}
             {!planB && s.isNew && <span className="accent"> · neu</span>}
+            {s.newArea && <span className="tag gps">Neue Region</span>}
             {hasTrack(candidate) && <span className="tag gps">GPS-Track</span>}
           </span>
         </span>

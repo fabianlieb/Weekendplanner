@@ -19,6 +19,9 @@ import { attachRoutedTravel, type RoutingFetch } from './routing';
 import { travelFor, type TravelTime } from '../engine/travel';
 import { loadSnow, snowByCandidate } from './snow';
 import { loadSlf, slfByCandidate, type SlfFetch } from './slf';
+import { areaAt } from '../engine/areas';
+import type { SlfRegion } from '../engine/slf';
+import { buildLogbook } from './logbook';
 
 export interface PlannerOptions extends WeatherLoadOptions {
   now?: Date;
@@ -199,6 +202,36 @@ export function awaitingColour(excluded: readonly Exclusion[], max = MAX_AWAITIN
   return [...best.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([id]) => id);
 }
 
+/**
+ * «Neue Region»: the area of each place and the areas of the Tourenbuch (done, or past without
+ * feedback; «nicht umgesetzt» does not count). Empty without the SLF regions (offline first start).
+ */
+export async function discoveryContext(
+  db: PlannerDB,
+  places: readonly Candidate[],
+  all: readonly Candidate[],
+  feedback: readonly Feedback[],
+  regions: readonly SlfRegion[],
+  today: IsoDate,
+  currentWeekend: IsoDate,
+): Promise<{ areas: Record<string, string>; visitedAreas: string[] }> {
+  if (!regions.length) return { areas: {}, visitedAreas: [] };
+  const areas: Record<string, string> = {};
+  for (const c of places) {
+    const a = areaAt([c.summit, c.valley], regions);
+    if (a) areas[c.id] = a;
+  }
+  const plans = (await listWeekendPlans(db)).filter((p) => p.weekend !== currentWeekend);
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const visited = new Set<string>();
+  for (const e of buildLogbook(plans, feedback, byId, today)) {
+    if ((e.status !== 'done' && e.status !== 'open') || !e.point) continue;
+    const a = areaAt([e.point], regions);
+    if (a) visited.add(a);
+  }
+  return { areas, visitedAreas: [...visited] };
+}
+
 export interface ComputeResult {
   plan: WeekendPlan;
   weather: Omit<WeatherLoadResult, 'weather'>;
@@ -233,16 +266,18 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
   // places that can be suggested (best first) and evaluate again.
   const preferences = await loadPreferences(db, feedback, weekendKey(today));
   const snow = snowByCandidate(pool, await loadSnow(db, opts.snowFetch), today);
-  const slf = slfByCandidate(pool, await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) }), now);
+  const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
+  const slf = slfByCandidate(pool, slfData, now);
+  const found = await discoveryContext(db, pool, [...own, ...catalog], feedback, slfData.regions, today, weekendKey(today));
   const likely =
     startPoint?.mode === 'transit'
-      ? evaluateOptions({ profile, input, candidates: pool, riskEntries, weather, today, feedback, preferences, snow, slf })
+      ? evaluateOptions({ profile, input, candidates: pool, riskEntries, weather, today, feedback, preferences, snow, slf, ...found })
           .valid.sort((a, b) => b.total - a.total)
           .map((o) => o.option.candidate.id)
       : [];
   const candidates = await withTransit(db, pool, startPoint, [...new Set(likely)], run);
 
-  const ctx = { profile, input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf };
+  const ctx = { profile, input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf, ...found };
   const result = suggest(ctx);
   const validIds = new Set(evaluateOptions(ctx).valid.map((o) => o.option.candidate.id));
   const weekend = weekendKey(today);
@@ -343,7 +378,8 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
   const snow = snowByCandidate(candidates, await loadSnow(db, opts.snowFetch), today);
   const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
   const slf = slfByCandidate(candidates, slfData, now);
-  const ctx = { profile, input: plan.input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf };
+  const found = await discoveryContext(db, candidates, [...own, ...catalog], feedback, slfData.regions, today, plan.weekend);
+  const ctx = { profile, input: plan.input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf, ...found };
 
   if (hutMode) {
     // The way down is the approach route: its own risk, in case the tour is skipped.
@@ -444,8 +480,10 @@ export async function explainCandidate(db: PlannerDB, candidateId: string, opts:
   const { weather } = await loadWeather(db, [candidate], { ...opts, now });
   const preferences = await loadPreferences(db, feedback, plan.weekend);
   const snow = snowByCandidate([candidate], await loadSnow(db, opts.snowFetch), today);
-  const slf = slfByCandidate([candidate], await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) }), now);
-  const ev = evaluateOptions({ profile, input: plan.input, candidates: [candidate], riskEntries, weather, today, feedback, preferences, snow, slf });
+  const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
+  const slf = slfByCandidate([candidate], slfData, now);
+  const found = await discoveryContext(db, [candidate], [...own, ...catalog], feedback, slfData.regions, today, plan.weekend);
+  const ev = evaluateOptions({ profile, input: plan.input, candidates: [candidate], riskEntries, weather, today, feedback, preferences, snow, slf, ...found });
   const scores = [...plan.suggestions].map((s) => s.score);
   return {
     status: 'evaluated',

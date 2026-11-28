@@ -17,6 +17,7 @@ import type { SlfDanger } from './slf';
 import { grmEntry } from './grm';
 import { travelFor } from './travel';
 import { weatherSummary } from './weatherSummary';
+import { areaName } from './areas';
 export { travelFor } from './travel';
 import type {
   Activity,
@@ -62,7 +63,19 @@ export interface EngineContext {
   snow?: Readonly<Record<string, SnowObservation>>;
   /** Official SLF danger per candidate id (tours and trails). */
   slf?: Readonly<Record<string, SlfDanger>>;
+  /** Area per candidate id (see areas.ts) and the areas of the Tourenbuch, for «Neue Region». */
+  areas?: Readonly<Record<string, string>>;
+  visitedAreas?: readonly string[];
 }
+
+/** «Neue Region»: only with a Tourenbuch (else every place would be new). */
+function discovery(ctx: EngineContext, c: Candidate): { bonus: number; newArea?: string } {
+  const area = ctx.areas?.[c.id];
+  if (!area || !ctx.visitedAreas?.length || ctx.visitedAreas.includes(area)) return { bonus: 0 };
+  return { bonus: THRESHOLDS.selection.newAreaBonus, newArea: areaName(area) };
+}
+
+const withArea = (reasons: string[], newArea: string | undefined) => (newArea ? [...reasons, REASON.newArea(newArea)] : reasons);
 
 /** Adds «passt zu deinen bisherigen Wahlen» to the reasons when the learned bonus is noticeable. */
 function withLearned(reasons: string[], learned: number): string[] {
@@ -148,7 +161,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
 
     const travel = startPoint ? travelFor(c, startPoint) : undefined;
     if (!travel) base.push('travel_unknown');
-    else if (travel.minutes > input.maxTravelHours * 60) base.push('travel_too_long');
+    else if (travel.minutes > input.maxTravelHours * 60 + (c.overnight ? THRESHOLDS.time.overnightExtraTravelMinutes : 0)) base.push('travel_too_long');
     if (exceedsCapacity(c, cap)) base.push('fitness');
 
     if (c.overnight) {
@@ -233,7 +246,8 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
         const fit = fitScore(c, cap, input.dayForm);
         const riskPenalty = risk.color ? THRESHOLDS.scoring.riskPenalty[risk.color] : 0;
         const learned = preferenceBonus(ctx.preferences, c.id, activity);
-        const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned;
+        const found = discovery(ctx, c);
+        const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus;
 
         const suggestion: Suggestion = {
           id: `${c.id}:${date}:${slot}`,
@@ -249,7 +263,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
           conditionScore: Math.round(cond.score),
           fitScore: Math.round(fit),
           sub: Object.fromEntries(Object.entries(cond.sub).map(([k, v]) => [k, Math.round(v)])),
-          reasons: withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, ...(photo ? { photo } : {}), isPhotoActivity: activity === 'photo' }), learned),
+          reasons: withArea(withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, ...(photo ? { photo } : {}), isPhotoActivity: activity === 'photo' }), learned), found.newArea),
           schedule: buildSchedule({ option, timing: { ...timing, departure, activityStart }, startPointName: startPoint.name, astro: activity === 'photo' ? astroSummit : astroValley, ...(photo ? { photo } : {}), back }),
           travel: { ...travel, startPointName: startPoint.name },
           ...(photo ? { photo } : {}),
@@ -258,6 +272,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
           ...(ws ? { weather: ws } : {}),
           ...(snow ? { snow } : {}),
           isNew: !c.done,
+          ...(found.newArea ? { newArea: found.newArea } : {}),
           avalancheDependent: needsAvalancheRating(c),
         };
         valid.push({ option, suggestion, total });
@@ -333,7 +348,8 @@ function evaluateOvernight(a: {
   const fit = fitScore(c, cap, input.dayForm);
   const riskPenalty = risk.color ? THRESHOLDS.scoring.riskPenalty[risk.color] : 0;
   const learned = preferenceBonus(ctx.preferences, c.id, activity);
-  const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned;
+  const found = discovery(ctx, c);
+  const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus;
   const snow = ctx.snow?.[c.id];
 
   const suggestion: Suggestion = {
@@ -350,7 +366,7 @@ function evaluateOvernight(a: {
     conditionScore: Math.round(cond.score),
     fitScore: Math.round(fit),
     sub: Object.fromEntries(Object.entries(cond.sub).map(([k, v]) => [k, Math.round(v)])),
-    reasons: withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, isPhotoActivity: false }), learned),
+    reasons: withArea(withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, isPhotoActivity: false }), learned), found.newArea),
     schedule: buildOvernightSchedule({ option, timing, startPointName: startPoint.name, astro2: astroHut2 }),
     travel: { ...travel, startPointName: startPoint.name },
     ...(c.priceChf !== undefined ? { priceChf: c.priceChf } : {}),
@@ -358,6 +374,7 @@ function evaluateOvernight(a: {
     ...(ws ? { weather: ws } : {}),
     ...(snow ? { snow } : {}),
     isNew: !c.done,
+    ...(found.newArea ? { newArea: found.newArea } : {}),
     avalancheDependent: needsAvalancheRating(c),
     overnight: {
       hutName: o.hut.name,
@@ -443,13 +460,21 @@ export function selectSuggestions(valid: readonly ScoredOption[], count: number 
     }
   }
 
-  // One two-day hut plan among the suggestions when a good one exists (both days free).
-  if (!chosen.some((o) => o.option.candidate.overnight) && chosen.length >= count) {
+  // One two-day hut plan, and one place in a new area, when a good one exists. The weakest
+  // suggestion makes room, but never the one just placed by the other rule.
+  const placed: ScoredOption[] = [];
+  const ensure = (has: (o: ScoredOption) => boolean, tolerance: number) => {
+    if (chosen.length < count || chosen.some(has)) return;
     const used = new Set(chosen.map((c) => c.option.candidate.id));
-    const hut = valid.filter((o) => o.option.candidate.overnight && !used.has(o.option.candidate.id)).sort((a, b) => b.total - a.total)[0];
-    const weakest = [...chosen].sort((a, b) => a.total - b.total)[0];
-    if (hut && weakest && hut.total >= weakest.total - s.overnightTolerance) chosen[chosen.indexOf(weakest)] = hut;
-  }
+    const best = valid.filter((o) => has(o) && !used.has(o.option.candidate.id)).sort((a, b) => b.total - a.total)[0];
+    const weakest = chosen.filter((o) => !placed.includes(o)).sort((a, b) => a.total - b.total)[0];
+    if (best && weakest && best.total >= weakest.total - tolerance) {
+      chosen[chosen.indexOf(weakest)] = best;
+      placed.push(best);
+    }
+  };
+  ensure((o) => !!o.option.candidate.overnight, s.overnightTolerance);
+  ensure((o) => !!o.suggestion.newArea, s.newAreaTolerance);
 
   return [...chosen].sort((a, b) => b.total - a.total);
 }

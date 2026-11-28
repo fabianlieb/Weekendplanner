@@ -33,6 +33,8 @@ export const THRESHOLDS = {
     hutStartBeforeSunrise: 30,
     /** Break at the hut between the tour and the way down (pack up, drink), minutes. */
     hutBreakMinutes: 30,
+    /** Two days are worth a longer journey: the travel limit is this much higher, minutes. */
+    overnightExtraTravelMinutes: 60,
     /** Minutes at the photo spot before the light event (setting up). */
     photoSetupMinutes: 20,
     /** Buffer added between parking and start, minutes. */
@@ -257,6 +259,10 @@ export const THRESHOLDS = {
     mixTolerance: 15,
     /** A two-day hut plan replaces the weakest suggestion if it is at most this many points worse. */
     overnightTolerance: 10,
+    /** «Neue Region»: bonus for a place in an area you have not been to (once there is a Tourenbuch) … */
+    newAreaBonus: 4,
+    /** … and the best such option replaces the weakest suggestion if it is at most this many points worse. */
+    newAreaTolerance: 12,
     /** Plan B bonus when it does not depend on the avalanche rating while suggestion 1 does. */
     planBIndependenceBonus: 20,
     /** Same day if suggestion 1 depends on the avalanche rating, else another day. */

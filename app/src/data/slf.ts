@@ -102,6 +102,13 @@ export interface SlfData {
   bulletin?: SlfBulletin;
 }
 
+/** Only the warning regions: the stored copy, or loaded once if there is none (map, Tourenbuch). */
+export async function loadSlfRegions(db: PlannerDB, fetchFn: SlfFetch = defaultFetch): Promise<SlfRegion[]> {
+  const stored = (await db.settings.get(REGIONS_KEY))?.value as { regions: SlfRegion[] } | undefined;
+  if (stored?.regions.length) return stored.regions;
+  return (await loadSlf(db, { fetchFn })).regions;
+}
+
 /** Regions and bulletin, network when due, else the stored copies. Never throws. */
 export async function loadSlf(db: PlannerDB, opts: { now?: Date; fetchFn?: SlfFetch } = {}): Promise<SlfData> {
   const now = opts.now ?? new Date();

@@ -481,6 +481,8 @@ export interface Suggestion {
   isNew: boolean;
   /** Depends on the avalanche rating (tour or unsignposted trail). */
   avalancheDependent: boolean;
+  /** Area you have not been to yet («Neue Region»), by name. */
+  newArea?: string;
   /** Two-day plan with a night in a hut; the schedule runs on into `returnDate`. */
   overnight?: { hutName: string; hutLink?: string; returnDate: IsoDate; approachName: string; tourName?: string };
 }

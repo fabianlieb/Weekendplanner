@@ -2,7 +2,9 @@
 import { lazy, Suspense } from 'react';
 import { getCatalog } from '../../data/catalog';
 import { getDb } from '../../data/db';
-import { buildLogbook, logTotals, type LogEntry, type LogStatus } from '../../data/logbook';
+import { buildLogbook, logTotals, seasonOf, seasonReview, type LogEntry, type LogStatus } from '../../data/logbook';
+import { loadSlfRegions } from '../../data/slf';
+import { AREA_NAMES, areaAt, areaName } from '../../engine/areas';
 import { listFeedback, listWeekendPlans } from '../../data/repositories';
 import { ACTIVITY_LABEL } from '../../engine/texts';
 import type { Activity, Candidate } from '../../engine/types';
@@ -20,14 +22,26 @@ const dateText = (d: string) => new Intl.DateTimeFormat('de-CH', { weekday: 'sho
 
 export function LogbookScreen() {
   const db = getDb();
-  const { data } = useAsync(async () => {
-    const [plans, feedback, catalog, own] = await Promise.all([listWeekendPlans(db), listFeedback(db), getCatalog(db), db.candidates.toArray()]);
+  const { data: loaded } = useAsync(async () => {
+    const [plans, feedback, catalog, own, regions] = await Promise.all([listWeekendPlans(db), listFeedback(db), getCatalog(db), db.candidates.toArray(), loadSlfRegions(db)]);
     const byId = new Map<string, Candidate>([...catalog, ...own].map((c) => [c.id, c]));
-    return buildLogbook(plans, feedback, byId, zurichToday());
+    // Area per entry for the season review and the region map.
+    const log = buildLogbook(plans, feedback, byId, zurichToday()).map((e) => {
+      const area = e.point ? areaAt([e.point], regions) : undefined;
+      return area ? { ...e, area } : e;
+    });
+    // Computed once here (stable for the map).
+    const visitedAreas = [...new Set(log.filter((e) => (e.status === 'done' || e.status === 'open') && e.area).map((e) => e.area!))];
+    return { log, regions, visitedAreas };
   }, []);
-  if (!data) return null;
+  if (!loaded) return null;
+  const { log: data, regions, visitedAreas } = loaded;
   const totals = logTotals(data);
   const done = data.filter((e) => e.status === 'done' && e.point);
+  const review = seasonReview(data, seasonOf(zurichToday()));
+  const openAreas = Object.keys(AREA_NAMES)
+    .filter((a) => !visitedAreas.includes(a))
+    .sort((a, b) => Number(a.padEnd(2, '0')) - Number(b.padEnd(2, '0')));
 
   return (
     <>
@@ -49,9 +63,31 @@ export function LogbookScreen() {
             </div>
           )}
 
-          {done.length > 0 && (
+          <Section title={`Saison ${review.season}`}>
+            {review.tours > 0 ? (
+              <span className="small">
+                {review.tours} {review.tours === 1 ? 'Tour' : 'Touren'} · {thousands(review.elevationGain)} Hm · {review.places} {review.places === 1 ? 'Ziel' : 'Ziele'}
+                {review.hutNights ? ` · ${review.hutNights} ${review.hutNights === 1 ? 'Hüttennacht' : 'Hüttennächte'}` : ''}
+              </span>
+            ) : (
+              <span className="small muted">In dieser Saison noch keine Tour mit Rückmeldung «umgesetzt».</span>
+            )}
+            {review.areas.length > 0 && (
+              <span className="small">
+                Regionen: {review.areas.map(areaName).join(', ')}
+                {review.newAreas.length ? ` (neu: ${review.newAreas.map(areaName).join(', ')})` : ''}
+              </span>
+            )}
+            {regions.length > 0 && visitedAreas.length > 0 && (
+              <span className="tiny muted">
+                Noch nicht besucht ({openAreas.length}): {openAreas.map(areaName).join(', ')}. Vorschläge aus neuen Regionen tragen das Zeichen «Neue Region».
+              </span>
+            )}
+          </Section>
+
+          {(done.length > 0 || visitedAreas.length > 0) && (
             <Suspense fallback={null}>
-              <LogbookMap entries={done} />
+              <LogbookMap entries={done} regions={regions} visitedAreas={visitedAreas} />
             </Suspense>
           )}
 

@@ -5,6 +5,7 @@
 
 import { capacity, exceedsCapacity } from './fit';
 import { tooDifficult } from './profile';
+import { THRESHOLDS } from './thresholds';
 import { travelFor } from './travel';
 import type { Activity, Candidate, CandidateKind, DayForm, Feedback, Profile, StartPoint } from './types';
 import { haversineKm } from './util';
@@ -52,7 +53,7 @@ export function selectPool(input: PoolInput): Candidate[] {
     if (tooDifficult(profile, c.kind, c.difficulty)) continue;
     if (exceedsCapacity(c, cap)) continue;
     const travel = startPoint ? travelFor(c, startPoint).minutes : 0;
-    if (travel > maxTravel) continue;
+    if (travel > maxTravel + (c.overnight ? THRESHOLDS.time.overnightExtraTravelMinutes : 0)) continue;
     const key = c.overnight ? 'overnight' : c.kind;
     const list = byKind.get(key) ?? [];
     list.push({ c, travel });

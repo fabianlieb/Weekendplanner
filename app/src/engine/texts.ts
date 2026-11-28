@@ -108,6 +108,7 @@ export const REASON = {
   signposted: 'Signalisierter Trail',
   provenFavourite: 'Bewährt',
   newPlace: 'Neu für dich',
+  newArea: (area: string) => `Neue Region für dich: ${area}.`,
   learnedLike: 'passt zu deinen bisherigen Wahlen',
 } as const;
 
