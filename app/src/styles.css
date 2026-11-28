@@ -607,6 +607,10 @@ button.card {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  /* German compounds («Schneeschuhwanderung») may break instead of running out of the card. */
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .card-text {
@@ -895,6 +899,8 @@ table.travel td .input::placeholder {
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
+  /* Long titles next to the picture: the badge moves below instead of under the picture. */
+  flex-wrap: wrap;
 }
 
 .card-sub {
