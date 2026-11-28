@@ -1369,3 +1369,35 @@ details.risk-more summary::-webkit-details-marker {
 .sos-coords.small-coords {
   font-size: 18px;
 }
+
+/* --- Elevation profile -------------------------------------------------------- */
+.profile-chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.profile-chart svg {
+  width: 100%;
+  height: auto;
+}
+.profile-area {
+  fill: var(--soft);
+}
+.profile-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.profile-axis {
+  stroke: var(--hair);
+}
+.profile-label {
+  font: 500 9px Inter, system-ui, sans-serif;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.profile-top {
+  fill: var(--accent);
+}

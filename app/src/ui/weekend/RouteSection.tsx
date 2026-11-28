@@ -5,6 +5,7 @@ import type { Candidate } from '../../engine/types';
 import { Section } from '../components';
 import { shareOrDownload } from '../files';
 import { TrackMap, useTrack } from '../media';
+import { ElevationProfile } from './ElevationProfile';
 
 export function RouteSection({ candidate }: { candidate: Candidate | undefined }) {
   const track = useTrack(candidate);
@@ -20,6 +21,7 @@ export function RouteSection({ candidate }: { candidate: Candidate | undefined }
   return (
     <Section title="GPS-Track" aside={source === 'gpx' ? 'eigene GPX-Datei' : source}>
       {track && <TrackMap track={track} summit={candidate.summit} />}
+      {track && <ElevationProfile id={candidate.id} track={track} />}
       {gpxUrl ? (
         <>
           <span className="small">Route öffnen in</span>
