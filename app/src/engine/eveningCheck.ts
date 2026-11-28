@@ -16,6 +16,8 @@ function reasonText(reasons: readonly ExclusionReason[]): { code: ExclusionReaso
   if (reasons.includes('risk_red_unconfirmed')) return pick('risk_red_unconfirmed', CHECK_REASON.redUnconfirmed);
   if (reasons.includes('weather_missing')) return pick('weather_missing', CHECK_REASON.weatherMissing);
   if (reasons.includes('snow_low')) return pick('snow_low', CHECK_REASON.snowLow);
+  const access = reasons.find((r) => r === 'approach_too_long' || r === 'lift_unknown' || r === 'lift_closed');
+  if (access) return pick(access, CHECK_REASON.access);
   const weather = reasons.find((r) => r === 'weather_knockout' || r === 'conditions_poor');
   if (weather) return pick(weather, CHECK_REASON.weatherWorse);
   return pick(reasons[0] ?? 'conditions_poor', CHECK_REASON.other);

@@ -108,3 +108,14 @@ describe('Backup', () => {
     expect(c).toMatchObject({ access: 'lift', lift: { first: 360, last: 1380, rideMinutes: 25 } });
   });
 });
+
+describe('Vorabend-Check', () => {
+  it('a chosen spot that cannot be reached any more says why', async () => {
+    const { eveningCheck } = await import('./eveningCheck');
+    const ok = { ...oldChaeserrugg, parking: { lat: 47.1525, lon: 9.3131 } };
+    const plan = evaluateOptions(only(ok)).valid.find((o) => o.option.slot === 'morning')!.suggestion;
+    const r = eveningCheck(only({ ...oldChaeserrugg, access: 'lift' }), plan);
+    expect(r).toMatchObject({ status: 'switch', reasonCode: 'lift_unknown' });
+    if (r.status === 'switch') expect(r.reason).toMatch(/nicht erreichbar/);
+  });
+});
