@@ -128,11 +128,8 @@ export function CheckView() {
       </span>
       {riskMissing && (
         <Notice tone="warn">
-          Ohne Risikofarbe von heute bleibt die Tour gesperrt. Prüfe neu, sobald das SLF-Bulletin geladen ist, oder trage die Skitourenguru-Farbe von heute ein.
+          Ohne Risikofarbe von heute bleibt die Tour gesperrt. Die App berechnet sie aus dem SLF-Bulletin – prüfe neu, sobald es geladen ist (Internet nötig).
           <div className="row" style={{ marginTop: 10 }}>
-            <button type="button" className="btn" onClick={() => navigate('thursday', { colours: '1' })}>
-              Farben eintragen
-            </button>
             <button type="button" className="btn" onClick={reload}>
               Neu prüfen
             </button>

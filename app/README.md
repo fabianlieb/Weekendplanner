@@ -121,13 +121,13 @@ iOS öffnet «URL öffnen» je nach Version **in Safari statt in der installiert
 ## Ablauf einer Woche
 
 1. **Donnerstag:** *Wochenende* öffnen. Die Startseite zeigt sofort Vorschläge mit deinen letzten Einstellungen und deinem Standort; sie aktualisiert sich **einmal pro Tag am Morgen** automatisch, sonst über «Aktualisieren».
-   - **Skitourenguru-Farben:** Der Block «… passende Touren warten auf die Skitourenguru-Farbe von heute» listet nur Touren, die sonst zu dir passen würden. Pro Tour die aktuelle Farbe von [Skitourenguru](https://www.skitourenguru.ch) antippen (optional die Gefahrenstufe laut Bulletin) → **Mit diesen Farben neu vorschlagen**.
+   - **Risikofarben:** berechnet die App selbst aus SLF-Bulletin und SAC-Grad (siehe «Eigene Risikoberechnung»); nichts einzutragen.
    - **Einstellungen:** eine Zeile wie «Sa ganz · So frei · 2 h Auto · Normal · Zuhause» – antippen öffnet Zeitbudget, Anreise (Auto oder ÖV, max. Stunden), Tagesform und Startpunkt → **Neu vorschlagen**. Ein gespeicherter Startpunkt bringt seine übliche Anreiseart aus dem Profil mit.
    - **Startpunkt «Standort»:** Liegt dein Standort weniger als 10 km von einem gespeicherten Startpunkt entfernt, gelten dessen Anreisezeiten; sonst schätzt die App ab dem Standort. Ohne Standortfreigabe rechnet sie ab dem gespeicherten Startpunkt (mit Hinweis). Der Standort bleibt auf dem Gerät.
    - Jede Karte zeigt das Wetter oben während der Aktivität, z. B. «−5 °C · Böen 25 km/h · 6 h Sonne · 12 cm Neuschnee», bei Bedarf «Nebelmeer wahrscheinlich».
    - Einen Vorschlag öffnen → **Plan wählen** (Leiste unten) → **Kalender-Knopf** (Kalender mit Plus) und **Navigation**. Der Plan erscheint dann oben als **«Dein Plan»** und bleibt erhalten, auch wenn er nach einer Aktualisierung nicht mehr vorgeschlagen würde.
-2. **Freitagabend** (bzw. Samstagabend für einen Sonntagsplan): Farben **von heute** eintragen → in «Dein Plan» **Vorabend-Check machen**. Ergebnis: «Plan steht.» oder «Wechsel auf Plan B» mit Grund → ggf. **Plan B übernehmen**.
-   **Am Tag selbst** (ab 04:00 bis eine Stunde nach der Abfahrt) bietet «Dein Plan» den **Morgen-Check**: gleiche Prüfung mit dem neuesten Wetter; Plan B nur, wenn er ab jetzt noch erreichbar ist. Für Touren braucht er die Farbe von heute (fail closed) – Skitourenguru und das SLF-Bulletin nach dem Morgen-Update ansehen.
+2. **Freitagabend** (bzw. Samstagabend für einen Sonntagsplan): in «Dein Plan» **Vorabend-Check machen** (lädt das Bulletin für den Tag des Plans, erscheint um 17:00). Ergebnis: «Plan steht.» oder «Wechsel auf Plan B» mit Grund → ggf. **Plan B übernehmen**.
+   **Am Tag selbst** (ab 04:00 bis eine Stunde nach der Abfahrt) bietet «Dein Plan» den **Morgen-Check**: gleiche Prüfung mit dem neuesten Wetter; Plan B nur, wenn er ab jetzt noch erreichbar ist. Für Touren braucht er ein gültiges Bulletin (fail closed) – das SLF-Bulletin nach dem Morgen-Update ansehen.
 3. **Unterwegs:** SLF-Bulletin vor dem Start prüfen.
 4. **Sonntagabend:** Die Startseite fragt nach dem **Feedback** – umgesetzt? wie viele Vorschläge passten? wie streng war die Tour? Die Auswertung zeigt Umsetzungsrate und Ø passende Vorschläge über die 8 Testwochenenden.
 
@@ -140,12 +140,12 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 | Quelle | Inhalt | Anzahl (Nov. 2026) |
 |---|---|---|
 | swisstopo / SAC, Skirouten | Gipfel, Route, SAC-Schwierigkeit, Höhenmeter, Aufstiegszeit, Link ins SAC-Tourenportal | 2472 |
-| swisstopo / SAC, Schneeschuhrouten | dito, Schwierigkeit WT1–WT5 (nicht signalisiert → braucht Skitourenguru-Farbe) | 391 |
+| swisstopo / SAC, Schneeschuhrouten | dito, Schwierigkeit WT1–WT5 (nicht signalisiert → Risikofarbe wird berechnet) | 391 |
 | ASTRA / SchweizMobil, Schneeschuhwanderwege | signalisierte Trails mit Länge, Höhenmeter, Zeit, Link zu SchweizMobil | 396 |
 | eingebaute Liste | 26 grössere Skigebiete (Koordinaten ungefähr) | 26 |
 
 - **Auswahl:** Vor dem Wetterabruf filtert die App nach Sportart, **Schwierigkeit** (Profil: Skitour bis L/WS/ZS/S, Schneeschuh bis leicht/mittel/schwer), Kondition und geschätzter Anreise und nimmt pro Sportart die nächstgelegenen (bis 40 Skitouren, 30 Schneeschuh, 15 Skigebiete). Merkorte, als gemacht markierte und der gewählte Plan kommen immer mit. Eigene Einträge haben Vorrang: ein Katalog-Eintrag mit Gipfel unter 1 km von einem eigenen fällt weg.
-- **Farben:** Touren brauchen weiterhin die Skitourenguru-Farbe von heute. Die App fragt nur die **5 passendsten** ab (mit Link zur Route beim SAC, damit du sie auf Skitourenguru findest).
+- **Farben:** Touren bekommen ihre Risikofarbe aus der eigenen Berechnung (Bulletin × SAC-Grad).
 - **Liste → Katalog:** suchen, nach Sportart filtern, Orte merken (Stern), als gemacht markieren, ausblenden («Nicht vorschlagen») oder «In eigene Liste übernehmen», um Anreisezeiten, Parkplatz und Packliste zu ergänzen.
 - **Aktualisierung:** `node scripts/build-catalog.mjs` lädt die Daten über die offene API von geo.admin.ch (ohne Schlüssel) nach `public/catalog/routes.json`, die Routenlinien kompakt nach `scripts/route-lines.json`. Der Deploy-Workflow macht das monatlich automatisch (bei einem Fehler bleibt der gespeicherte Stand).
 - **Lizenz:** Open Government Data; die Quellenangabe ist Pflicht und steht auf jeder Seite («Routen: © swisstopo / SAC · Schneeschuhwanderwege: ASTRA / SchweizMobil»). Routenangaben ohne Gewähr – der effektive Verlauf hängt von den Verhältnissen ab.
@@ -198,7 +198,7 @@ Was du an früheren Wochenenden mit **«Plan wählen»** gewählt hast (zählt d
 
 ### Warum nicht …?
 
-In der Liste (Katalog-Ort oder eigener Eintrag) prüft **«Warum nicht vorgeschlagen?»** den Ort mit den Einstellungen dieses Wochenendes und nennt pro Tag die Gründe (z. B. «keine Skitourenguru-Farbe von heute, Anreise zu lang») – oder, falls er möglich wäre, seine Punktzahl im Vergleich zu den Vorschlägen. Katalog-Orte zeigen dort auch ihren GPS-Track mit den Knöpfen swisstopo und Guru Maps.
+In der Liste (Katalog-Ort oder eigener Eintrag) prüft **«Warum nicht vorgeschlagen?»** den Ort mit den Einstellungen dieses Wochenendes und nennt pro Tag die Gründe (z. B. «keine Risikofarbe von heute, Anreise zu lang») – oder, falls er möglich wäre, seine Punktzahl im Vergleich zu den Vorschlägen. Katalog-Orte zeigen dort auch ihren GPS-Track mit den Knöpfen swisstopo und Guru Maps.
 
 ### Navigation und Parkplatz
 
@@ -212,7 +212,7 @@ Umgesetzt in [`src/engine/risk.ts`](src/engine/risk.ts) und abgesichert in [`src
 
 1. Die App schreibt **nie** «sicher» – ein Test durchsucht allen App-Code und alle erzeugten Texte.
 2. Das Lawinenrisiko **berechnet die App selbst** nach der Grafischen Reduktionsmethode (siehe unten), auf Basis des offiziellen SLF-Bulletins und der Steilheit der Route (SAC-Schwierigkeit). Eine eingetragene Skitourenguru-Farbe zählt zusätzlich – **die vorsichtigere Farbe gilt**. Kein Scraping. Die **SLF-Gefahrenstufe** der Warnregion lädt die App automatisch (Bulletin und Warnregionen von aws.slf.ch, offene Daten) und zeigt sie bei jeder Tour mit Gültigkeit an.
-3. **Fail closed:** Ein Eintrag gilt nur **am Tag, an dem er gemacht wurde**. Fehlt die Farbe von heute (Skitour oder nicht signalisierter Schneeschuh-Trail), gilt das Risiko als unbekannt – keine Vorschläge, kein Plan B, und der Vorabend-Check wechselt auf Plan B.
+3. **Fail closed:** Eine Farbe gilt nur **am Tag, an dem sie entstanden ist**. Fehlt sie (kein gültiges Bulletin, keine Steilheit), gilt das Risiko als unbekannt – keine Vorschläge, kein Plan B, und der Vorabend-Check wechselt auf Plan B.
 4. Filter nach dem Niveau pro Sportart im Profil (Skitour und Schneeschuh je Stufe 1–3): 1 → nur grün · 2 → grün und orange · 3 → zusätzlich rot. Sportarten, die du im Profil ausschaltest, werden nie vorgeschlagen.
 5. Rot nur bei Stufe 3 **und** Bestätigung «Du bist in einer geschulten Gruppe?» (wird jedes Wochenende neu gefragt, nie gespeichert). Hinweis: «nur in Gruppen mit geschulten Leuten, nie allein».
 6. Jede Tour zeigt Risikofarbe (immer mit Text), Gefahrenstufe und den Hinweis aufs SLF-Bulletin.
@@ -333,7 +333,7 @@ Erzeugt von *Backup als JSON speichern*; Import wahlweise **zusammenführen** od
 }
 ```
 
-- `activities`: pro Sportart (`ski_tour`, `snowshoe`, `ski`, `photo`) `enabled` und `level` 1–3 (begrenzt bei Skitour und Schneeschuh die Skitourenguru-Farben). Ältere Backups mit einem einzigen `riskLevel` werden weiterhin gelesen.
+- `activities`: pro Sportart (`ski_tour`, `snowshoe`, `ski`, `photo`) `enabled` und `level` 1–3 (begrenzt bei Skitour und Schneeschuh die Risikofarben). Ältere Backups mit einem einzigen `riskLevel` werden weiterhin gelesen.
 - `equipment`: `alpine_ski`, `touring_ski`, `skins`, `avalanche_kit` (LVS, Sonde, Schaufel), `snowshoes`, `camera`, `tripod`
 - `earliestStart`: Minuten nach Mitternacht (300 = 05:00)
 - `riskEntries[].color`: nur `green`, `orange`, `red`; `dangerLevel` 1–5; `date` = Tag der Eingabe (gilt nur an diesem Tag)
@@ -376,7 +376,7 @@ app/
 │  ├─ engine/        Reine Funktionen, ohne Browser testbar
 │  │  ├─ thresholds.ts   alle Grenzwerte
 │  │  ├─ types.ts        Datenmodell
-│  │  ├─ risk.ts         Skitourenguru-Farben, Fail closed, Filter
+│  │  ├─ risk.ts         Risikofarben, Fail closed, Filter
 │  │  ├─ conditions.ts   Wetternoten pro Aktivität
 │  │  ├─ fogSea.ts       Nebelmeer-Heuristik
 │  │  ├─ timing.ts       Zeitbudget, Startzeit, Tageslicht
@@ -401,7 +401,7 @@ app/
 - **Hangneigung:** swisstopo «Hangneigung über 30°» (Geobasisdatensatz 41.6), WMTS.
 - **Schnee:** [SLF](https://www.slf.ch) Messnetz IMIS (Schneehöhe, Neuschnee), SLF Data Service, CC BY 4.0 – Quellenangabe «Schneedaten: SLF (IMIS)» mit Link auf jeder Seite.
 - **Wetter:** [Open-Meteo](https://open-meteo.com/) – *Weather data by Open-Meteo.com*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), nicht kommerziell. Modell `meteoswiss_icon_seamless` (MeteoSchweiz ICON-CH1/CH2, ca. 5 Tage), stundenweise ergänzt durch `best_match` (global). Sichtweite stammt immer aus dem globalen Modell (ICON-CH liefert keine). Die Quellenangabe ist auf jedem Screen sichtbar.
-- **Lawinenrisiko:** Farben von [Skitourenguru](https://www.skitourenguru.ch), **manuell** eingetragen. Kein Scraping – die Nutzungsrechte sind nicht geklärt. Für einen späteren automatischen Anbieter gibt es das Interface `AvalancheRiskProvider`.
+- **Lawinenrisiko:** eigene Berechnung (GRM) aus dem SLF-Bulletin und dem SAC-Grad. Farben von [Skitourenguru](https://www.skitourenguru.ch) lassen sich nicht mehr eintragen (ältere Einträge aus Backups zählen weiterhin, die vorsichtigere Farbe gilt). Kein Scraping.
 - **Sonne & Mond:** lokal mit [suncalc](https://github.com/mourner/suncalc).
 - **Karten:** Links auf [map.geo.admin.ch](https://map.geo.admin.ch) (swisstopo).
 - **Bilder:** Wikipedia / Wikimedia Commons, Lizenz und Urheber pro Bild im Detailplan.

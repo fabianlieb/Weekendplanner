@@ -257,8 +257,7 @@ export function CandidateEditor({ id, kind }: { id?: string; kind?: string }) {
         )}
         {d.kind === 'snowshoe_trail' && !d.signposted && (
           <span className="tiny muted">
-            Nicht signalisiert: braucht ein LVS-Set und eine Risikofarbe von heute – berechnet aus Bulletin und SAC-Grad (Feld «SAC-Grad», z. B. WT3)
-            oder als Skitourenguru-Farbe eingetragen.
+            Nicht signalisiert: braucht ein LVS-Set und eine Risikofarbe von heute – berechnet aus Bulletin und SAC-Grad (Feld «SAC-Grad», z. B. WT3).
           </span>
         )}
         {isTour && (

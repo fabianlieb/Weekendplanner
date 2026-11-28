@@ -43,7 +43,7 @@ export const RISK_TEXT: Record<RiskColor, string> = {
 };
 
 export const RISK_GROUP_NOTE = 'Nur in Gruppen mit geschulten Leuten, nie allein.';
-export const RISK_UNKNOWN = 'Risiko unbekannt – kein gültiges SLF-Bulletin oder keine Geländedaten, und keine Skitourenguru-Farbe von heute';
+export const RISK_UNKNOWN = 'Risiko unbekannt – kein gültiges SLF-Bulletin oder keine Steilheit (SAC-Grad) – wird nicht vorgeschlagen';
 export const BULLETIN_HINT = 'Prüfe vor dem Start das aktuelle SLF-Lawinenbulletin.';
 export const SIGNPOSTED_LABEL = 'Signalisierter Trail · keine Skitourenguru-Bewertung';
 export const NOT_AVALANCHE_LABEL = 'Pisten und Fotospots: keine Skitourenguru-Bewertung';
@@ -149,7 +149,7 @@ export const PLAN_B_REASON = {
 } as const;
 
 export const CHECK_REASON = {
-  riskMissing: 'Für heute gibt es keine Risikofarbe (kein gültiges SLF-Bulletin oder keine Geländedaten, keine Skitourenguru-Farbe).',
+  riskMissing: 'Für heute gibt es keine Risikofarbe (kein gültiges SLF-Bulletin oder keine Steilheit).',
   riskAbove: 'Lawinenrisiko gestiegen.',
   redUnconfirmed: 'Rote Tour ohne Bestätigung einer geschulten Gruppe.',
   weatherWorse: 'Die Prognose hat sich verschlechtert.',

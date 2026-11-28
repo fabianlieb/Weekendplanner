@@ -1,14 +1,13 @@
 // Home screen. Top to bottom: feedback prompt (Sun evening–Wed), «Dein Plan» with the evening
-// check, one compact settings line, today's Skitourenguru colours (collapsed), suggestions.
+// check, one compact settings line, suggestions.
 // Stored suggestions show at once; they update automatically once per morning, otherwise manually.
 
 import { useEffect, useRef, useState } from 'react';
 import { getDb, type WeekendPlan } from '../../data/db';
 import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint } from '../../data/planner';
 import { getCatalog } from '../../data/catalog';
-import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, riskEntriesOn, saveLastInput } from '../../data/repositories';
+import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, saveLastInput } from '../../data/repositories';
 import { asksTrainedGroup } from '../../engine/profile';
-import { needsAvalancheRating } from '../../engine/risk';
 import { TRAINED_GROUP_QUESTION, shortDate } from '../../engine/texts';
 import type { Candidate, DayForm, MaxTravelHours, Profile, TimeBudget, TravelMode, WeekendInput } from '../../engine/types';
 import { upcomingWeekend, weekday, zurichHour, zurichToday } from '../../engine/util';
@@ -18,7 +17,6 @@ import { RefreshIcon } from '../icons';
 import { BUDGET_LABEL, DAY_FORM_LABEL } from '../labels';
 import { currentPosition } from '../location';
 import { navigate } from '../router';
-import { ColourEntry } from './ColourEntry';
 import { PlanCard } from './PlanCard';
 import { SuggestionList } from './SuggestionList';
 import { RadarList } from './RadarList';
@@ -34,7 +32,7 @@ interface Loaded {
   feedbackDue?: string;
 }
 
-export function WeekendView({ params }: { params: Record<string, string> }) {
+export function WeekendView(_props: { params: Record<string, string> }) {
   const db = getDb();
   const today = zurichToday();
   const hour = zurichHour();
@@ -44,19 +42,10 @@ export function WeekendView({ params }: { params: Record<string, string> }) {
   const [input, setInput] = useState<WeekendInput>();
   const [trained, setTrained] = useState<boolean>();
   const [panel, setPanel] = useState(false);
-  const [colours, setColours] = useState(params.colours === '1');
-  const [coloursChanged, setColoursChanged] = useState(false);
-  const [coloured, setColoured] = useState<Candidate[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
   const started = useRef(false);
-
-  const countColours = async (candidates: Candidate[]) => {
-    const entries = await riskEntriesOn(db, today);
-    const ids = new Set(entries.map((e) => e.candidateId));
-    setColoured(candidates.filter((c) => needsAvalancheRating(c) && ids.has(c.id)));
-  };
 
   const compute = async (inp: WeekendInput, profile: Profile) => {
     setBusy(true);
@@ -78,8 +67,6 @@ export function WeekendView({ params }: { params: Record<string, string> }) {
       await saveLastInput(db, inp);
       setPlan(res.plan);
       setPanel(false);
-      setColours(false);
-      setColoursChanged(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -101,7 +88,6 @@ export function WeekendView({ params }: { params: Record<string, string> }) {
       const fbPlan = fbTime ? await getWeekendPlan(db, fbWeekend) : undefined;
       const feedbackDue = fbPlan?.chosenId && !(await db.feedback.get(fbWeekend)) ? fbWeekend : undefined;
       setData({ profile, candidates, ...(feedbackDue ? { feedbackDue } : {}) });
-      await countColours(candidates);
       const choice = last && (last.startPointId === HERE || profile.startPoints.some((s) => s.id === last.startPointId)) ? last.startPointId : HERE;
       const inp: WeekendInput = { ...DEFAULT_INPUT, ...(last ?? {}), startPointId: choice, trainedGroupConfirmed: false };
       setInput(inp);
@@ -144,9 +130,6 @@ export function WeekendView({ params }: { params: Record<string, string> }) {
   ].join(' · ');
 
   const chosen = plan ? chosenSuggestion(plan) : undefined;
-  const awaiting = (plan?.awaitingColour ?? []).map((id) => candidates.find((c) => c.id === id)).filter((c): c is Candidate => !!c);
-  // Tours waiting for a colour first; if none wait, all tours (to correct an entry).
-  const colourTours = awaiting.length ? awaiting : coloured;
 
   return (
     <>
@@ -254,41 +237,6 @@ export function WeekendView({ params }: { params: Record<string, string> }) {
             {busy ? 'Wetter wird geladen …' : 'Neu vorschlagen'}
           </button>
           {nothingPlanned && <span className="tiny muted">Beide Tage sind frei – keine Vorschläge nötig.</span>}
-        </div>
-      )}
-
-      {colourTours.length > 0 && (
-        <div className={`colour-block${awaiting.length ? ' due' : ''}`}>
-          <button type="button" className="colour-head" aria-expanded={colours} onClick={() => setColours(!colours)}>
-            <span className="small grow">
-              {awaiting.length ? (
-                <>
-                  <strong>{awaiting.length === 1 ? '1 passende Tour wartet' : `${awaiting.length} passende Touren warten`}</strong> auf eine Risikofarbe von heute (ohne Berechnung: Skitourenguru-Farbe eintragen)
-                </>
-              ) : (
-                <>
-                  Skitourenguru-Farben von heute: {coloured.length} eingetragen
-                </>
-              )}
-            </span>
-            <span className="settings-edit">{colours ? 'Schliessen' : awaiting.length ? 'Eintragen' : 'Ändern'}</span>
-          </button>
-          {colours && (
-            <>
-              <ColourEntry
-                tours={colourTours}
-                onChange={() => {
-                  setColoursChanged(true);
-                  void countColours(candidates);
-                }}
-              />
-              {coloursChanged && (
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void compute(input, profile)}>
-                  {busy ? 'Wetter wird geladen …' : 'Mit diesen Farben neu vorschlagen'}
-                </button>
-              )}
-            </>
-          )}
         </div>
       )}
 

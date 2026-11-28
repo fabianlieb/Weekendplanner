@@ -731,8 +731,7 @@ table.hours td {
   border-bottom: 1px solid var(--hair);
 }
 
-.settings-text,
-.colour-head {
+.settings-text {
   width: 100%;
   min-height: var(--touch);
   display: flex;
@@ -912,26 +911,6 @@ table.travel td .input::placeholder {
 
 .prompt-card .small {
   flex: 1;
-}
-
-.colour-block {
-  border-bottom: 1px solid var(--hair);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 6px;
-}
-
-.colour-block.due .colour-head {
-  color: var(--accent);
-}
-
-.colour-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0;
-  border-top: 1px solid var(--hair);
 }
 
 .list-head {
