@@ -1,6 +1,7 @@
 // Glue between storage, weather and the engine. The screens call these functions.
 
 import { eveningCheck, type CheckResult } from '../engine/eveningCheck';
+import { hutCheck, type HutCheckResult } from '../engine/hutCheck';
 import { evaluateOptions, suggest, type ScoredOption } from '../engine/suggest';
 import { selectPool } from '../engine/pool';
 import { getCandidate, getCatalog } from './catalog';
@@ -297,7 +298,14 @@ export type EveningCheckOutcome =
   | { status: 'no_plan' }
   | { status: 'no_choice'; plan: WeekendPlan }
   | { status: 'past'; plan: WeekendPlan; chosen: Suggestion }
-  | { status: 'checked'; plan: WeekendPlan; chosen: Suggestion; result: CheckResult; weather: Omit<WeatherLoadResult, 'weather'> };
+  | { status: 'checked'; plan: WeekendPlan; chosen: Suggestion; result: CheckResult; weather: Omit<WeatherLoadResult, 'weather'> }
+  | { status: 'hut'; plan: WeekendPlan; chosen: Suggestion; result: HutCheckResult; weather: Omit<WeatherLoadResult, 'weather'> };
+
+/** Two-day plan: Saturday from the hut-check hour and Sunday are about the tour from the hut. */
+export function isHutCheckTime(chosen: Pick<Suggestion, 'date' | 'overnight'>, today: IsoDate, minutes: number): boolean {
+  if (!chosen.overnight) return false;
+  return today === chosen.overnight.returnDate || (today === chosen.date && minutes >= THRESHOLDS.eveningCheck.hutCheckFromHour * 60);
+}
 
 /** Evening check: fresh weather, today's risk entries, chosen plan vs. Plan B. */
 export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}): Promise<EveningCheckOutcome> {
@@ -307,7 +315,8 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
   if (!plan) return { status: 'no_plan' };
   const chosen = chosenSuggestion(plan);
   if (!chosen) return { status: 'no_choice', plan };
-  if (chosen.date < today) return { status: 'past', plan, chosen };
+  if ((chosen.overnight?.returnDate ?? chosen.date) < today) return { status: 'past', plan, chosen };
+  const hutMode = isHutCheckTime(chosen, today, zurichMinutes(now, today));
 
   const [savedProfile, own, feedback, catalog] = await Promise.all([getProfile(db), listCandidates(db), listFeedback(db), getCatalog(db, opts.catalog)]);
   const { profile, startPoint } = withTravelMode(withStartPoint(savedProfile, plan.startPoint), plan.input);
@@ -332,8 +341,27 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
   const { weather, ...weatherMeta } = await loadWeather(db, candidates, { forceRefresh: true, ...opts, now });
   const preferences = await loadPreferences(db, feedback, plan.weekend);
   const snow = snowByCandidate(candidates, await loadSnow(db, opts.snowFetch), today);
-  const slf = slfByCandidate(candidates, await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) }), now);
+  const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
+  const slf = slfByCandidate(candidates, slfData, now);
   const ctx = { profile, input: plan.input, candidates, riskEntries, weather, today, feedback, preferences, snow, slf };
+
+  if (hutMode) {
+    // The way down is the approach route: its own risk, in case the tour is skipped.
+    const approachId = candidates.find((c) => c.id === chosen.candidateId)?.overnight?.approach.id;
+    const approach = approachId ? catalog.find((c) => c.id === approachId) : undefined;
+    const approachSlf = approach ? slfByCandidate([approach], slfData, now) : {};
+    const approachRisk = approach ? await new ManualRiskProvider(db).getEntries([approach.id]) : [];
+    const result = hutCheck({ ...ctx, riskEntries: [...riskEntries, ...approachRisk], slf: { ...slf, ...approachSlf } }, chosen, approach);
+    await addEveningCheck(db, plan.weekend, {
+      checkedAt: now.toISOString(),
+      date: today,
+      kind: 'hut',
+      status: result.status === 'holds' ? 'holds' : 'switch',
+      ...(result.status === 'skip_tour' ? { reason: result.reason } : {}),
+    });
+    return { status: 'hut', plan, chosen, result, weather: weatherMeta };
+  }
+
   const planB = plan.planB && plan.planB.id !== chosen.id ? plan.planB : undefined;
   // On the day itself (morning check) an alternative must still be reachable from now on.
   const result = eveningCheck(ctx, chosen, planB, chosen.date === today ? { notBefore: zurichMinutes(now, today) } : {});

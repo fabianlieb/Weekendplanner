@@ -192,3 +192,46 @@ describe('Hütte mit Übernachtung: texts', () => {
     expect(packingList(s)).toEqual(expect.arrayContaining(['Hüttenschlafsack', 'Bargeld oder Twint für die Hütte', 'LVS', 'Stirnlampe']));
   });
 });
+
+describe('Sonntags-Check in der Hütte', async () => {
+  const { hutCheck } = await import('./hutCheck');
+  const { isHutCheckTime } = await import('../data/planner');
+  const base = context();
+  const candidates = [...base.candidates, twoDays];
+  const entry = (id: string, color: RiskEntry['color'], date = SAT): RiskEntry => ({ candidateId: id, color, dangerLevel: 2, date, source: MANUAL_SOURCE });
+  const plan = evaluateOptions(context({ candidates, weather: buildWeather(candidates, goodWeather), riskEntries: [entry(twoDays.id, 'green', TODAY)] })).valid.find((o) => o.option.candidate.id === twoDays.id)!.suggestion;
+  const satCtx = (riskEntries: RiskEntry[], weather: WeatherFn = goodWeather, over = {}) => context({ candidates, weather: buildWeather(candidates, weather), riskEntries, today: SAT, ...over });
+
+  it('is the check from Saturday 16:00 and on Sunday', () => {
+    expect(isHutCheckTime(plan, SAT, 15 * 60)).toBe(false);
+    expect(isHutCheckTime(plan, SAT, 17 * 60)).toBe(true);
+    expect(isHutCheckTime(plan, SUN, 6 * 60)).toBe(true);
+    expect(isHutCheckTime({ date: SAT }, SAT, 17 * 60)).toBe(false);
+  });
+
+  it('holds with today’s colour within the level and good Sunday weather', () => {
+    const r = hutCheck(satCtx([entry(twoDays.id, 'green'), entry(approach.id, 'green')]), plan, approach);
+    expect(r.status).toBe('holds');
+  });
+
+  it('a stormy Sunday: skip the tour; the way down fits the level', () => {
+    const storm: WeatherFn = (c, d, p) => (d === SUN ? STORM : goodWeather(c, d, p));
+    const r = hutCheck(satCtx([entry(twoDays.id, 'green'), entry(approach.id, 'green')], storm), plan, approach);
+    expect(r).toMatchObject({ status: 'skip_tour', reasonCode: 'weather_knockout', descent: 'fits' });
+  });
+
+  it('fail closed: no colour from today → skip; without a colour for the way down it says so', () => {
+    const r = hutCheck(satCtx([]), plan, { ...approach, difficulty: undefined, steep: undefined });
+    expect(r).toMatchObject({ status: 'skip_tour', reasonCode: 'risk_unknown', descent: 'unknown' });
+    // yesterday's colour does not count
+    expect(hutCheck(satCtx([entry(twoDays.id, 'green', TODAY)]), plan, approach).status).toBe('skip_tour');
+  });
+
+  it('tour above the level, way down within: skip the tour, go down', () => {
+    const p1 = { ...profile, activities: { ...profile.activities, ski_tour: { enabled: true, level: 1 as const } } };
+    const r = hutCheck(satCtx([entry(twoDays.id, 'orange'), entry(approach.id, 'green')], goodWeather, { profile: p1 }), plan, approach);
+    expect(r).toMatchObject({ status: 'skip_tour', reasonCode: 'risk_above_level', descent: 'fits' });
+    const both = hutCheck(satCtx([entry(twoDays.id, 'orange'), entry(approach.id, 'orange')], goodWeather, { profile: p1 }), plan, approach);
+    expect(both).toMatchObject({ status: 'skip_tour', descent: 'above' });
+  });
+});

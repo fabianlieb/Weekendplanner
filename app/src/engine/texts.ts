@@ -169,5 +169,13 @@ export const CHECK_REASON = {
 } as const;
 
 export const CHECK_HOLDS = 'Plan steht.';
-export const CHECK_NAME = { evening: 'Vorabend-Check', morning: 'Morgen-Check' } as const;
+export const CHECK_NAME = { evening: 'Vorabend-Check', morning: 'Morgen-Check', hut: 'Sonntags-Check' } as const;
+export const HUT_CHECK = {
+  holds: 'Tour am Sonntag passt.',
+  skip: 'Tour auslassen empfohlen',
+  descentFits: 'Der Abstieg über den Zustieg liegt innerhalb deiner Risikostufe: direkt absteigen ist die Alternative.',
+  descentAbove:
+    'Auch der Zustieg liegt über deiner Risikostufe. Die Lage mit dem Hüttenwart besprechen; im Zweifel in der Hütte bleiben und das Bulletin vom Morgen (08:00) abwarten.',
+  descentUnknown: 'Für den Abstieg fehlt eine Risikofarbe (kein Bulletin geladen). Das Bulletin vom Morgen abwarten und die Lage mit dem Hüttenwart besprechen.',
+} as const;
 export const CHECK_SWITCH = 'Wechsel auf Plan B';

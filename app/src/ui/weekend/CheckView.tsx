@@ -1,6 +1,7 @@
 import { getDb } from '../../data/db';
-import { adoptAlternative, runEveningCheck } from '../../data/planner';
-import { CHECK_HOLDS, CHECK_NAME, CHECK_REASON, CHECK_SWITCH, DAY_LABEL, shortDate } from '../../engine/texts';
+import { adoptAlternative, runEveningCheck, type EveningCheckOutcome } from '../../data/planner';
+import type { ReactNode } from 'react';
+import { CHECK_HOLDS, CHECK_NAME, CHECK_REASON, CHECK_SWITCH, DAY_LABEL, HUT_CHECK, shortDate } from '../../engine/texts';
 import type { Suggestion } from '../../engine/types';
 import { formatTime, zurichToday } from '../../engine/util';
 import { Notice, PageHead, showToast, useAsync } from '../components';
@@ -16,8 +17,9 @@ export function CheckView() {
   const db = getDb();
   const today = zurichToday();
   const { data: outcome, loading, reload } = useAsync(() => runEveningCheck(db), []);
-  // On the day of the plan itself it is the morning check.
-  const morning = !!outcome && 'chosen' in outcome && outcome.chosen?.date === today;
+  // On the day of the plan itself it is the morning check; for a two-day plan from Saturday evening the Sonntags-Check.
+  const hut = outcome?.status === 'hut';
+  const morning = !hut && !!outcome && 'chosen' in outcome && outcome.chosen?.date === today;
 
   const head = (
     <>
@@ -25,9 +27,13 @@ export function CheckView() {
         ‹ Wochenende
       </button>
       <PageHead
-        overline={`${shortDate(today)} · ${morning ? CHECK_NAME.morning : CHECK_NAME.evening}`}
-        title={morning ? 'Hält der Plan heute?' : 'Hält der Plan?'}
-        {...(morning ? { lead: 'Mit dem neuesten Wetter von heute früh. Bei Touren: SLF-Bulletin nach dem Morgen-Update (08:00) nochmals ansehen.' } : {})}
+        overline={`${shortDate(today)} · ${hut ? CHECK_NAME.hut : morning ? CHECK_NAME.morning : CHECK_NAME.evening}`}
+        title={hut ? 'Hält die Tour am Sonntag?' : morning ? 'Hält der Plan heute?' : 'Hält der Plan?'}
+        {...(hut
+          ? { lead: 'Mit dem Bulletin von 17:00 bzw. dem Morgen-Update (08:00) und dem neuesten Wetter. Die App informiert nur – entscheiden tust du, am besten mit dem Hüttenwart.' }
+          : morning
+            ? { lead: 'Mit dem neuesten Wetter von heute früh. Bei Touren: SLF-Bulletin nach dem Morgen-Update (08:00) nochmals ansehen.' }
+            : {})}
       />
     </>
   );
@@ -75,6 +81,8 @@ export function CheckView() {
       </>
     );
   }
+
+  if (outcome.status === 'hut') return <HutCheckView head={head} outcome={outcome} reload={reload} />;
 
   const { chosen, result, weather, plan } = outcome;
   const riskMissing = result.status === 'switch' && result.reason === CHECK_REASON.riskMissing;
@@ -155,6 +163,61 @@ export function CheckView() {
           Neu prüfen
         </button>
       )}
+    </>
+  );
+}
+
+/** Sonntags-Check of a two-day plan: the tour holds, or skip it (and how the way down looks). */
+function HutCheckView({ head, outcome, reload }: { head: ReactNode; outcome: Extract<EveningCheckOutcome, { status: 'hut' }>; reload: () => void }) {
+  const { chosen, result, weather } = outcome;
+  const weatherNote = weather.error ? (
+    <Notice tone="warn">
+      {weather.fetchedAt ? `Offline: Wetter vom ${formatClock(weather.fetchedAt)}.` : 'Keine aktuellen Wetterdaten.'} ({weather.error})
+    </Notice>
+  ) : null;
+  const start = chosen.schedule.find((i) => i.time >= 24 * 60 && i.kind === 'ascent') ?? chosen.schedule.find((i) => i.time >= 24 * 60 && i.kind === 'descent');
+  if (result.status === 'holds') {
+    return (
+      <>
+        {head}
+        <h2 className="verdict">{HUT_CHECK.holds}</h2>
+        <div className="card">
+          <span className="overline-sm">{chosen.overnight?.hutName}</span>
+          <span className="card-title">{suggestionTitle(chosen)}</span>
+          {start && <span className="card-text">Start ab Hütte {formatTime(start.time)}.</span>}
+        </div>
+        <RiskBlock risk={result.risk} />
+        {weatherNote}
+        <button type="button" className="btn btn-dark" onClick={() => navigate('detail', { id: chosen.id })}>
+          Plan öffnen ›
+        </button>
+        <button type="button" className="back-link" onClick={reload}>
+          Neu prüfen
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      {head}
+      <h2 className="verdict switch">{HUT_CHECK.skip}</h2>
+      <span className="small">
+        <strong>{chosen.overnight?.tourName?.split(' – ')[0] ?? suggestionTitle(chosen)}</strong> am Sonntag – Grund: {result.reason}
+      </span>
+      {result.risk && <RiskBlock risk={result.risk} />}
+      <Notice tone={result.descent === 'fits' ? 'info' : 'warn'}>
+        {result.descent === 'fits' ? HUT_CHECK.descentFits : result.descent === 'above' ? HUT_CHECK.descentAbove : HUT_CHECK.descentUnknown}
+      </Notice>
+      {result.descentRisk && (
+        <>
+          <span className="overline-sm">Abstieg: {chosen.overnight?.approachName}</span>
+          <RiskBlock risk={result.descentRisk} />
+        </>
+      )}
+      {weatherNote}
+      <button type="button" className="btn" onClick={reload}>
+        Neu prüfen
+      </button>
     </>
   );
 }

@@ -34,6 +34,8 @@ export interface SettingsRow<T = unknown> {
 export interface EveningCheckRecord {
   checkedAt: string;
   date: IsoDate;
+  /** «hut»: Sonntags-Check of a two-day plan (Saturday evening / Sunday morning). */
+  kind?: 'hut';
   status: 'holds' | 'switch';
   reason?: string;
   alternativeId?: string;

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { getDb, type WeekendPlan } from '../../data/db';
 import type { Candidate, PlanB, Suggestion } from '../../engine/types';
-import { CHECK_HOLDS, CHECK_NAME } from '../../engine/texts';
+import { CHECK_HOLDS, CHECK_NAME, HUT_CHECK } from '../../engine/texts';
 import { addDays, formatTime } from '../../engine/util';
 import { RiskBadge, showToast } from '../components';
 import { planDays } from '../format';
@@ -17,11 +17,14 @@ import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
 import { durationText, suggestionTitle } from '../title';
 import { unchoosePlan } from '../../data/repositories';
+import { isHutCheckTime } from '../../data/planner';
 
 /** From this hour on the day before, the evening check is the main action. */
 const CHECK_FROM_HOUR = 16;
 /** On the day itself the morning check is offered from this hour until an hour after departure (else until noon). */
 const MORNING_FROM_HOUR = 4;
+/** Two-day plan: the Sonntags-Check is offered on Sunday until this hour. */
+const HUT_CHECK_UNTIL_HOUR = 11;
 
 export function PlanCard({
   plan,
@@ -56,9 +59,11 @@ export function PlanCard({
   const isToday = chosen.date === today || lastDate === today;
   const isTomorrow = chosen.date === addDays(today, 1);
   const past = lastDate < today;
-  const checkToday = [...plan.checks].reverse().find((c) => c.date === today);
-  const morningTime = isToday && hour >= MORNING_FROM_HOUR && (departure ? hour * 60 <= departure.time + 60 : hour < 12);
-  const checkTime = (isTomorrow && hour >= CHECK_FROM_HOUR) || morningTime;
+  // Two-day plan: from Saturday evening (bulletin for Sunday) until Sunday morning the Sonntags-Check.
+  const hutTime = isHutCheckTime(chosen, today, hour * 60) && (today !== lastDate || hour < HUT_CHECK_UNTIL_HOUR);
+  const checkToday = [...plan.checks].reverse().find((c) => c.date === today && (hutTime ? c.kind === 'hut' : c.kind !== 'hut'));
+  const morningTime = !hutTime && chosen.date === today && hour >= MORNING_FROM_HOUR && (departure ? hour * 60 <= departure.time + 60 : hour < 12);
+  const checkTime = (isTomorrow && hour >= CHECK_FROM_HOUR) || morningTime || hutTime;
   const nav = candidate ? navigationTarget(candidate) : undefined;
   const navUrl = nav ? googleMapsUrl(chosen.travel.mode === 'transit' && candidate ? candidate.valley : nav.point, chosen.travel.mode) : undefined;
   const badge = chosen.risk.applies ? (chosen.risk.color ? undefined : chosen.risk.signposted ? 'signalisiert' : 'unbekannt') : undefined;
@@ -96,7 +101,7 @@ export function PlanCard({
 
       {!past && checkToday && (
         <div className={`check-status${checkToday.status === 'switch' ? ' switch' : ''}`}>
-          <strong>{checkToday.status === 'holds' ? CHECK_HOLDS : 'Wechsel auf Plan B empfohlen'}</strong>
+          <strong>{checkToday.status === 'holds' ? (checkToday.kind === 'hut' ? HUT_CHECK.holds : CHECK_HOLDS) : checkToday.kind === 'hut' ? HUT_CHECK.skip : 'Wechsel auf Plan B empfohlen'}</strong>
           {checkToday.reason && <span className="small"> {checkToday.reason}</span>}
         </div>
       )}
@@ -108,7 +113,7 @@ export function PlanCard({
           </button>
         ) : checkTime && !checkToday ? (
           <button type="button" className="btn btn-primary grow" onClick={() => navigate('check')}>
-            {morningTime ? CHECK_NAME.morning : CHECK_NAME.evening} machen
+            {hutTime ? CHECK_NAME.hut : morningTime ? CHECK_NAME.morning : CHECK_NAME.evening} machen
           </button>
         ) : (
           <button type="button" className="btn btn-dark grow" onClick={() => navigate(checkToday ? 'check' : 'detail', checkToday ? {} : { id: chosen.id })}>

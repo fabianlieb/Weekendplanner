@@ -283,6 +283,8 @@ export const THRESHOLDS = {
     maxScoreDrop: 20,
     /** ... and its condition score is still at least this. */
     minConditionScore: 40,
+    /** Two-day plans: from this hour on Saturday (bulletin for Sunday at 17:00) the check is about Sunday. */
+    hutCheckFromHour: 16,
   },
 
   /** Tourenmeldung (message to a trusted person) and the short checklist before the start. */
