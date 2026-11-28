@@ -162,9 +162,18 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 ### Neues entdecken und Saisonrückblick
 
 - **Regionen:** die 149 SLF-Warnregionen, nach den ersten zwei Ziffern ihrer Nummer zu rund 20 Gebieten zusammengefasst (Berner Oberland, Oberwallis, Engadin, Glarnerland, Ostschweiz …, `src/engine/areas.ts`). Die Regionsgrenzen lädt die App ohnehin fürs Lawinenbulletin.
-- **«Neue Region»:** Sobald das Tourenbuch einen Eintrag hat (gemacht oder vergangen ohne Rückmeldung; «nicht umgesetzt» zählt nicht), bekommt ein Vorschlag aus einem Gebiet, in dem du noch nie warst, einen kleinen Bonus (+4 Punkte), das Zeichen «Neue Region» und den Satz «Neue Region für dich: …». Einer der drei Vorschläge kommt aus einer neuen Region, wenn der beste höchstens 12 Punkte schwächer ist als der schwächste Vorschlag (`THRESHOLDS.selection.newAreaBonus`, `newAreaTolerance`). Eine Hüttentour, die schon so einen Platz bekommen hat, wird dafür nicht verdrängt.
+- **«Neue Region»:** Sobald das Tourenbuch einen Eintrag hat (gemacht oder vergangen ohne Rückmeldung; «nicht umgesetzt» zählt nicht), bekommt ein Vorschlag aus einem Gebiet, in dem du noch nie warst, einen kleinen Bonus (+4 Punkte), auf der Karte das Zeichen «Neue Region: …» und im Detailplan den Satz «Neue Region für dich: …» (die Begründung selbst bleibt bei ein bis zwei Sätzen). Einer der drei Vorschläge kommt aus einer neuen Region, wenn der beste höchstens 12 Punkte schwächer ist als der schwächste Vorschlag (`THRESHOLDS.selection.newAreaBonus`, `newAreaTolerance`). Eine Hüttentour, die schon so einen Platz bekommen hat, wird dafür nicht verdrängt.
 - **Zwei Tage, weitere Anreise:** Für Hüttentouren darf die Anreise 60 min länger sein als die gewählte Maximaldauer (`THRESHOLDS.time.overnightExtraTravelMinutes`), damit ein Wochenende im Wallis oder Engadin möglich wird.
 - **Saisonrückblick im Tourenbuch** (Saison August bis Juli): Touren, Höhenmeter, Ziele, Hüttennächte, Regionen der Saison mit den neuen, und die noch nicht besuchten Gebiete. Die Karte zeigt die ganze Schweiz: besuchte Gebiete leicht rot, die anderen nur umrandet – die weissen Flecken.
+
+### Schneequalität (Skitouren)
+
+Grobe Schätzung aus der Wetterprognose, kein Schneedeckenmodell (`src/engine/snowQuality.ts`, Grenzwerte in `THRESHOLDS.snowQuality`). Mitte der Tour = Mittel aus Gipfel und Talpunkt.
+
+- **Pulver:** ab 10 cm Neuschnee in 72 h, oben höchstens −2 °C, Böen unter 55 km/h (+5 Punkte). Mit stärkeren Böen: **Triebschnee und Pressschnee**.
+- **Sulz** (nur Februar bis Juni, die Wintersonne reicht nicht): klare Nacht mit Frost (00–06 Uhr höchstens −1 °C, Bewölkung unter 50 %), danach Sonne und mindestens 0 °C in der Mitte der Tour. Das **Sulzfenster** beginnt eine Stunde nach dem Aufweichen und dauert höchstens 2½ h, bis +7 °C oder eine Stunde vor Sonnenuntergang (+5 Punkte). Liegt die geplante Abfahrt deutlich davor oder danach: «eher später» bzw. «eher früher abfahren».
+- **Nasser Schnee:** keine Abkühlung unter 0 °C in der Nacht (−6 Punkte). **Harsch/Bruchharsch:** Altschnee ohne Sulz-Zyklus (−3 Punkte).
+- Anzeige als eigene Zeile auf der Karte und im Detailplan; bei Zweitagestouren für den Sonntag mit der Abfahrt ins Tal.
 
 ### Licht am Ziel
 

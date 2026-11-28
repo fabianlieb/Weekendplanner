@@ -293,6 +293,32 @@ export const THRESHOLDS = {
     hutCheckFromHour: 16,
   },
 
+  /** Snow quality on ski tours (rough estimate from the forecast, see snowQuality.ts). */
+  snowQuality: {
+    /** New snow in 72 h from this (cm) counts as fresh snow … */
+    powderMinCm: 10,
+    /** … and as powder when the summit stays this cold during the tour (°C) … */
+    powderMaxTemp: -2,
+    /** … unless gusts reach this (km/h): then it is wind-packed. */
+    windGustKmh: 55,
+    /** Below this new snow (cm) the snow counts as old snow (melt-freeze, crust). */
+    oldSnowMaxCm: 5,
+    /** Refreeze: night (00–06) at mid elevation at most this cold (°C) under a mostly clear sky (cloud %). */
+    refreezeMaxTemp: -1,
+    clearNightMaxCloud: 50,
+    /** The surface softens from this mid-elevation temperature (°C) with this much sun per hour (min). */
+    softenFromTemp: 0,
+    softenMinSun: 30,
+    /** Sulzfenster: starts this long after softening (h), lasts at most this long (h), ends at this temperature (°C). */
+    cornAfterSoftenHours: 1,
+    cornWindowHours: 2.5,
+    cornTooWarmTemp: 7,
+    /** Sulz needs the spring sun: only in these months (1 = January); otherwise a melt-freeze day gives crust. */
+    cornMonths: [2, 3, 4, 5, 6],
+    /** Points for the option. */
+    bonus: { powder: 5, corn: 5, crust: -3, wet: -6 },
+  },
+
   /** Tourenmeldung (message to a trusted person) and the short checklist before the start. */
   report: {
     /** «Falls ich mich bis … nicht gemeldet habe»: this long after the planned arrival home, minutes. */

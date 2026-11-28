@@ -1,3 +1,4 @@
+import { MiniIcon } from '../miniIcons';
 import type { PlanB, RiskInfo, Suggestion } from '../../engine/types';
 import { formatTime } from '../../engine/util';
 import { DAY_LABEL, DAY_SHORT } from '../../engine/texts';
@@ -55,13 +56,19 @@ export function SuggestionCard({
             {planB && <span className="tag planb">Plan B</span>}
             {[s.overnight ? (planB ? 'Sa–So' : 'Samstag–Sonntag') : planB ? DAY_SHORT[s.day] : DAY_LABEL[s.day], durationText(s), s.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ')}
             {!planB && s.isNew && <span className="accent"> · neu</span>}
-            {s.newArea && <span className="tag gps">Neue Region</span>}
+            {s.newArea && <span className="tag gps">Neue Region: {s.newArea}</span>}
             {hasTrack(candidate) && <span className="tag gps">GPS-Track</span>}
           </span>
         </span>
         <Thumb image={image} />
       </span>
       {s.weather && <WeatherChips w={s.weather} activity={s.activity} slot={s.slot} />}
+      {s.snowQuality && (
+        <span className="small icon-line">
+          <MiniIcon name="snow" size={14} />
+          <span>{s.snowQuality.text}</span>
+        </span>
+      )}
       <span className="card-text">{reason ? `Statt ${insteadOf}, ${reason}.` : s.reasons.join(' ')}</span>
       <span className="card-meta">
         {meta.join(' · ')}

@@ -18,6 +18,7 @@ import { grmEntry } from './grm';
 import { travelFor } from './travel';
 import { weatherSummary } from './weatherSummary';
 import { areaName } from './areas';
+import { snowQuality } from './snowQuality';
 export { travelFor } from './travel';
 import type {
   Activity,
@@ -75,7 +76,12 @@ function discovery(ctx: EngineContext, c: Candidate): { bonus: number; newArea?:
   return { bonus: THRESHOLDS.selection.newAreaBonus, newArea: areaName(area) };
 }
 
-const withArea = (reasons: string[], newArea: string | undefined) => (newArea ? [...reasons, REASON.newArea(newArea)] : reasons);
+const NEXT_DAY_MIN = 24 * 60;
+/** Planned start of the (last) descent, minutes of its day. */
+const descentOf = (schedule: readonly { time: number; kind?: string }[], offset: number) => {
+  const d = [...schedule].reverse().find((i) => i.kind === 'descent');
+  return d ? { descentAt: d.time - offset } : {};
+};
 
 /** Adds «passt zu deinen bisherigen Wahlen» to the reasons when the learned bonus is noticeable. */
 function withLearned(reasons: string[], learned: number): string[] {
@@ -247,7 +253,10 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
         const riskPenalty = risk.color ? THRESHOLDS.scoring.riskPenalty[risk.color] : 0;
         const learned = preferenceBonus(ctx.preferences, c.id, activity);
         const found = discovery(ctx, c);
-        const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus;
+        const schedule = buildSchedule({ option, timing: { ...timing, departure, activityStart }, startPointName: startPoint.name, astro: activity === 'photo' ? astroSummit : astroValley, ...(photo ? { photo } : {}), back });
+        const snowQ =
+          activity === 'ski_tour' && w ? snowQuality({ weather: w, date, astro: astroSummit, window: timing.window, ...descentOf(schedule, 0) }) : undefined;
+        const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus + (snowQ?.bonus ?? 0);
 
         const suggestion: Suggestion = {
           id: `${c.id}:${date}:${slot}`,
@@ -263,8 +272,8 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
           conditionScore: Math.round(cond.score),
           fitScore: Math.round(fit),
           sub: Object.fromEntries(Object.entries(cond.sub).map(([k, v]) => [k, Math.round(v)])),
-          reasons: withArea(withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, ...(photo ? { photo } : {}), isPhotoActivity: activity === 'photo' }), learned), found.newArea),
-          schedule: buildSchedule({ option, timing: { ...timing, departure, activityStart }, startPointName: startPoint.name, astro: activity === 'photo' ? astroSummit : astroValley, ...(photo ? { photo } : {}), back }),
+          reasons: withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, ...(photo ? { photo } : {}), isPhotoActivity: activity === 'photo' }), learned),
+          schedule,
           travel: { ...travel, startPointName: startPoint.name },
           ...(photo ? { photo } : {}),
           ...(c.priceChf !== undefined ? { priceChf: c.priceChf } : {}),
@@ -273,6 +282,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
           ...(snow ? { snow } : {}),
           isNew: !c.done,
           ...(found.newArea ? { newArea: found.newArea } : {}),
+          ...(snowQ ? { snowQuality: { kind: snowQ.kind, text: snowQ.text, ...(snowQ.window ? { window: snowQ.window } : {}) } } : {}),
           avalancheDependent: needsAvalancheRating(c),
         };
         valid.push({ option, suggestion, total });
@@ -349,7 +359,10 @@ function evaluateOvernight(a: {
   const riskPenalty = risk.color ? THRESHOLDS.scoring.riskPenalty[risk.color] : 0;
   const learned = preferenceBonus(ctx.preferences, c.id, activity);
   const found = discovery(ctx, c);
-  const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus;
+  const schedule = buildOvernightSchedule({ option, timing, startPointName: startPoint.name, astro2: astroHut2 });
+  // Snow on the way down: Sunday.
+  const snowQ = activity === 'ski_tour' && w ? snowQuality({ weather: w, date: sun, astro: astro(sun, c.summit), window: timing.window2, ...descentOf(schedule, NEXT_DAY_MIN) }) : undefined;
+  const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus + (snowQ?.bonus ?? 0);
   const snow = ctx.snow?.[c.id];
 
   const suggestion: Suggestion = {
@@ -366,8 +379,8 @@ function evaluateOvernight(a: {
     conditionScore: Math.round(cond.score),
     fitScore: Math.round(fit),
     sub: Object.fromEntries(Object.entries(cond.sub).map(([k, v]) => [k, Math.round(v)])),
-    reasons: withArea(withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, isPhotoActivity: false }), learned), found.newArea),
-    schedule: buildOvernightSchedule({ option, timing, startPointName: startPoint.name, astro2: astroHut2 }),
+    reasons: withLearned(buildReasons({ sub: cond.sub, facts: cond.facts, risk, isPhotoActivity: false }), learned),
+    schedule,
     travel: { ...travel, startPointName: startPoint.name },
     ...(c.priceChf !== undefined ? { priceChf: c.priceChf } : {}),
     risk,
@@ -375,6 +388,7 @@ function evaluateOvernight(a: {
     ...(snow ? { snow } : {}),
     isNew: !c.done,
     ...(found.newArea ? { newArea: found.newArea } : {}),
+    ...(snowQ ? { snowQuality: { kind: snowQ.kind, text: snowQ.text, ...(snowQ.window ? { window: snowQ.window } : {}) } } : {}),
     avalancheDependent: needsAvalancheRating(c),
     overnight: {
       hutName: o.hut.name,

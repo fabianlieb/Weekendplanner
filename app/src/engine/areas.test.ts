@@ -33,7 +33,6 @@ describe('Regionen', () => {
     expect(fresh.length).toBeGreaterThan(0);
     for (const o of fresh) {
       expect(o.suggestion.newArea).toBe('Engadin');
-      expect(o.suggestion.reasons.at(-1)).toBe('Neue Region für dich: Engadin.');
       const before = plain.valid.find((p) => p.suggestion.id === o.suggestion.id)!;
       expect(o.total - before.total).toBeCloseTo(4, 5);
     }

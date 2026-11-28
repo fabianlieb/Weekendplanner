@@ -16,7 +16,7 @@ import { googleMapsUrl, navigationTarget, swisstopoUrl } from '../geo';
 import { navigate } from '../router';
 import { RiskBlock } from './RiskBlock';
 import { SLF_URL } from '../../data/snow';
-import { shortDate } from '../../engine/texts';
+import { REASON, shortDate } from '../../engine/texts';
 import { TransitSection } from './TransitSection';
 import { PlanDescription } from './PlanDescription';
 import { ScheduleList } from './ScheduleList';
@@ -94,6 +94,13 @@ export function DetailView({ id }: { id: string | undefined }) {
       <div className="stack-sm">
         {s.weather && <WeatherChips w={s.weather} activity={s.activity} slot={s.slot} large />}
         <span className="small">{s.reasons.join(' ')}</span>
+        {s.newArea && <span className="small">{REASON.newArea(s.newArea)}</span>}
+        {s.snowQuality && (
+          <span className="small icon-line">
+            <MiniIcon name="snow" size={14} />
+            <span>Schnee: {s.snowQuality.text}. Grobe Schätzung aus der Wetterprognose.</span>
+          </span>
+        )}
         {s.snow && (
           <span className="tiny muted icon-line">
             <MiniIcon name="snow" size={14} />
