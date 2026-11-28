@@ -5,21 +5,27 @@ import { Notice, PageHead, Section } from '../components';
 import { googleMapsUrl, swisstopoUrl } from '../geo';
 import { NavigateIcon } from '../icons';
 import { decodeSharedPlan, type SharedPlan } from '../share';
+import { decodeCompact } from '../shareCompact';
 import { RiskBlock } from './RiskBlock';
 
-function readHash(): SharedPlan | undefined {
+/** Short links #s=… (compact, maybe compressed) and old links #p=… (full plan). */
+async function readHash(): Promise<SharedPlan | undefined> {
+  const short = window.location.hash.match(/[#&]s=([A-Za-z0-9_-]+)/);
+  if (short) return decodeCompact(short[1]);
   const m = window.location.hash.match(/[#&]p=([A-Za-z0-9_-]+)/);
   return decodeSharedPlan(m?.[1]);
 }
 
 export function SharedView() {
-  const [p, setP] = useState(readHash);
+  const [p, setP] = useState<SharedPlan | undefined | 'loading'>('loading');
   useEffect(() => {
-    const on = () => setP(readHash());
+    const on = () => void readHash().then(setP);
+    on();
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
 
+  if (p === 'loading') return null;
   if (!p) {
     return (
       <>

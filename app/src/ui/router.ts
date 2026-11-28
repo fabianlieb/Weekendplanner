@@ -9,7 +9,9 @@ export interface Route {
   params: Record<string, string>;
 }
 
-export function parseRoute(search: string): Route {
+export function parseRoute(search: string, hash = ''): Route {
+  // Short share links carry the plan only in the fragment: …/#s=…
+  if (/^#s=/.test(hash)) return { view: 'shared', params: {} };
   const q = new URLSearchParams(search);
   const v = q.get('view') as View | null;
   const params: Record<string, string> = {};
@@ -43,9 +45,9 @@ export function navigate(view: View, params: Record<string, string> = {}, replac
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.search));
+  const [route, setRoute] = useState(() => parseRoute(window.location.search, window.location.hash));
   useEffect(() => {
-    const onPop = () => setRoute(parseRoute(window.location.search));
+    const onPop = () => setRoute(parseRoute(window.location.search, window.location.hash));
     listeners.add(setRoute);
     window.addEventListener('popstate', onPop);
     return () => {
