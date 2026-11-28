@@ -109,7 +109,7 @@ export function Attribution() {
       <a href={SLF_URL} target="_blank" rel="noreferrer">
         {BULLETIN_ATTRIBUTION}
       </a>{' '}
-      · Lawinenrisiko: Farben von Skitourenguru, manuell eingetragen · Daten nur auf diesem Gerät
+      · Lawinenrisiko: eigene Berechnung (GRM) aus SLF-Bulletin und SAC-Grad · Daten nur auf diesem Gerät
     </footer>
   );
 }

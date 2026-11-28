@@ -200,6 +200,10 @@ Was du an früheren Wochenenden mit **«Plan wählen»** gewählt hast (zählt d
 
 In der Liste (Katalog-Ort oder eigener Eintrag) prüft **«Warum nicht vorgeschlagen?»** den Ort mit den Einstellungen dieses Wochenendes und nennt pro Tag die Gründe (z. B. «keine Risikofarbe von heute, Anreise zu lang») – oder, falls er möglich wäre, seine Punktzahl im Vergleich zu den Vorschlägen. Katalog-Orte zeigen dort auch ihren GPS-Track mit den Knöpfen swisstopo und Guru Maps.
 
+### Notfall
+
+Im Detailplan (Abschnitt «Unterwegs») und am Tourentag in «Dein Plan» öffnet **«Notfall: Rega 1414 · Position»** die Notfall-Karte: grosse Knöpfe zum Anrufen von Rega **1414** und **112**, darunter die eigene Position aus dem GPS in **LV95** (z. B. «2'783'495 / 1'187'388») und WGS84, mit Höhe, Genauigkeit und «Position senden». Die Position funktioniert auch ohne Mobilfunkdaten; die Standortfreigabe muss erteilt sein. Direkt erreichbar über `?view=sos`.
+
 ### Navigation und Parkplatz
 
 «Navigation (Google Maps)» im Detailplan führt zum **Parkplatz**, falls im Eintrag hinterlegt, sonst zum Startpunkt (Touren, Trails), zur Talstation (Skigebiete) bzw. zum Fotostandort.

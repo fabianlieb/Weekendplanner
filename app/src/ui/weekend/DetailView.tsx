@@ -188,6 +188,9 @@ export function DetailView({ id }: { id: string | undefined }) {
           )}
         </div>
         {candidate?.note && <span className="tiny muted">{candidate.note}</span>}
+        <button type="button" className="btn btn-sos" onClick={() => navigate('sos')}>
+          Notfall: Rega 1414 · Position
+        </button>
         {candidate?.source && candidate.kind !== 'ski_resort' && (
           <span className="tiny muted">Aus dem Katalog: {CATALOG_ATTRIBUTION}. Routenangaben ohne Gewähr, Verlauf hängt von den Verhältnissen ab.</span>
         )}

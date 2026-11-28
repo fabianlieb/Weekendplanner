@@ -69,6 +69,12 @@ export function PlanCard({
       )}
       {chosen.risk.applies && chosen.risk.freshnessNote && <span className="tiny muted">{chosen.risk.freshnessNote}</span>}
 
+      {isToday && (
+        <button type="button" className="btn btn-sos" onClick={() => navigate('sos')}>
+          Notfall: Rega 1414 · Position
+        </button>
+      )}
+
       {!past && checkToday && (
         <div className={`check-status${checkToday.status === 'switch' ? ' switch' : ''}`}>
           <strong>{checkToday.status === 'holds' ? CHECK_HOLDS : 'Wechsel auf Plan B empfohlen'}</strong>

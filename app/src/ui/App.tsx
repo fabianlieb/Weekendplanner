@@ -11,6 +11,7 @@ import { Attribution, Notice, Toast } from './components';
 import { ListIcon, MapIcon, ProfileIcon, WeekendIcon } from './icons';
 import { navigate, useRoute, type View } from './router';
 import { CheckView } from './weekend/CheckView';
+import { EmergencyView } from './weekend/EmergencyView';
 import { DetailView } from './weekend/DetailView';
 import { SharedView } from './weekend/SharedView';
 import { FeedbackView } from './weekend/FeedbackView';
@@ -43,7 +44,7 @@ export function App() {
     void hasProfile(getDb())
       .then((has) => {
         // A shared plan opens for anyone, also without a profile.
-        if (!has && route.view !== 'profile' && route.view !== 'shared') navigate('profile', { welcome: '1' }, true);
+        if (!has && route.view !== 'profile' && route.view !== 'shared' && route.view !== 'sos') navigate('profile', { welcome: '1' }, true);
       })
       .finally(() => setReady(true));
     // only on first render
@@ -90,6 +91,9 @@ export function App() {
       break;
     case 'stats':
       content = <StatsView />;
+      break;
+    case 'sos':
+      content = <EmergencyView />;
       break;
     case 'shared':
       content = <SharedView />;
