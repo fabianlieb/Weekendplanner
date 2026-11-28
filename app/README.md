@@ -159,6 +159,10 @@ Die App schlägt aus einem **Katalog** vor; die eigene Liste ergänzt ihn (z. B.
 - **Höhenprofil:** Unter der Routenkarte zeigt die App das Höhenprofil aus dem swisstopo-Höhenmodell (Höhendienst api3.geo.admin.ch, swissALTI3D) mit Aufstieg, Abstieg, höchstem Punkt und Länge. Einmal geladen, bleibt es 180 Tage im Gerät; ohne Daten erscheint nichts.
 - **Route in der Karten-App öffnen:** Bei Katalog-Routen öffnen die Knöpfe «swisstopo» und «Guru Maps» die Route direkt in der jeweiligen App. Beide Apps laden die GPX-Datei von einer öffentlichen Adresse; deshalb erzeugt `npm run build` (Schritt `scripts/build-gpx.mjs`) aus `scripts/route-lines.json` eine GPX-Datei pro Route unter `catalog/gpx/` (rund 44 MB, wird mit der App auf GitHub Pages veröffentlicht, aber nicht vorgeladen). Links: swisstopo `https://swisstopo.app/u/<GPX-URL in Base64>` (offizieller Routen-Link), Guru Maps `guru://open?url=<GPX-URL>`. Eine eigene GPX-Datei hat keine öffentliche Adresse: «GPX teilen» und im Teilen-Menü die App wählen.
 
+### Licht am Ziel
+
+Im Detailplan unter «Unterwegs»: Blue Hour, Sonnenaufgang, Golden Hour, Sonnenuntergang und Blue Hour am Abend am Gipfel, Fotospot, höchsten Punkt oder oben im Skigebiet (lokal mit suncalc). Bei Zweitagestouren Samstagabend und Sonntagmorgen bei der Hütte. Am Tourentag zeigt «Dein Plan» die nächsten drei Lichtereignisse ab jetzt.
+
 ### Tourenmeldung und Checkliste vor dem Start
 
 Im Detailplan (ausser Pistenskitag) und am Vortag bzw. am Tag selbst in «Dein Plan»: **Tourenmeldung (WhatsApp)** öffnet WhatsApp mit einer fertigen Nachricht, den Kontakt wählst du dort. Inhalt: Titel und Datum, Route mit Zielhöhe, Höhenmetern und Schwierigkeit, Hütte (bei zwei Tagen), Parkplatz bzw. Startpunkt mit Koordinaten und Kartenlink, Abfahrt und Start vor Ort, geplante Rückkehr am Ausgangspunkt und zu Hause, Lawinenrisiko, «Dabei: LVS, Sonde, Schaufel» (Lawinengelände), Link zum Plan mit Karte und «Falls ich mich bis … nicht gemeldet habe: mich anrufen, … Rega 1414» (Ankunft zu Hause + 60 min, `THRESHOLDS.report`). **Bin zurück** schickt mit einem Tipp «Bin zurück … – alles gut.». Die App selbst sendet nichts.

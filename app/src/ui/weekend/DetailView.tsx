@@ -22,6 +22,7 @@ import { PlanDescription } from './PlanDescription';
 import { ScheduleList } from './ScheduleList';
 import { HutSection } from './HutSection';
 import { TourReport } from './TourReport';
+import { LightLine } from './LightLine';
 import { overnightRoutes } from '../../data/huts';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon, packingIcon } from '../miniIcons';
@@ -184,6 +185,7 @@ export function DetailView({ id }: { id: string | undefined }) {
             Fotospot {s.photo.spotName} · {s.photo.lightLabel} um {formatTime(s.photo.time)}
           </span>
         )}
+        <LightLine s={s} candidate={candidate} />
         {nav && !transit && <span className="small">Ziel fürs Auto: {nav.label}</span>}
         {candidate?.difficulty && <span className="small">Schwierigkeit: {candidate.difficulty}</span>}
         {s.priceChf !== undefined && <span className="small">Tageskarte CHF {s.priceChf}</span>}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { getDb, type WeekendPlan } from '../../data/db';
 import type { Candidate, PlanB, Suggestion } from '../../engine/types';
 import { CHECK_HOLDS, CHECK_NAME, HUT_CHECK } from '../../engine/texts';
-import { addDays, formatTime } from '../../engine/util';
+import { addDays, formatTime, zurichMinutes } from '../../engine/util';
 import { RiskBadge, showToast } from '../components';
 import { planDays } from '../format';
 import { googleMapsUrl, navigationTarget } from '../geo';
@@ -18,6 +18,7 @@ import { MiniIcon } from '../miniIcons';
 import { durationText, suggestionTitle } from '../title';
 import { unchoosePlan } from '../../data/repositories';
 import { isHutCheckTime } from '../../data/planner';
+import { LightLine } from './LightLine';
 
 /** From this hour on the day before, the evening check is the main action. */
 const CHECK_FROM_HOUR = 16;
@@ -92,6 +93,7 @@ export function PlanCard({
         </span>
       )}
       {chosen.risk.applies && chosen.risk.freshnessNote && <span className="tiny muted">{chosen.risk.freshnessNote}</span>}
+      {isToday && <LightLine s={chosen} candidate={candidate} now={zurichMinutes(new Date(), chosen.date)} />}
 
       {isToday && (
         <button type="button" className="btn btn-sos" onClick={() => navigate('sos')}>
