@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchPlaceImage, nameKeys, normalize, pickPage } from './placeImages';
+import { fetchPlaceImage, languagesFor, nameKeys, nameRank, normalize, pickPage } from './placeImages';
 import { readFileSync } from 'node:fs';
 import { buildGpx, fetchCatalogTrack, gpxFileName, guruMapsUrl, hasTrack, parseGpx, publicGpxUrl, swisstopoAppUrl, thin } from './tracks';
 // @ts-expect-error plain JS module shared with the catalogue build script
@@ -110,5 +110,70 @@ describe('open a route in a map app', () => {
     const bad = entries.filter((e) => e.track && /[+/]/.test(swisstopoAppUrl(publicGpxUrl(e, base)!).slice('https://swisstopo.app/u/'.length)));
     expect(entries.filter((e) => e.track).length).toBeGreaterThan(3000);
     expect(bad).toEqual([]);
+  });
+});
+
+describe('more picture sources', () => {
+  it('matches names as words or word starts, and picks article languages by region', () => {
+    expect(nameRank('Furggelenstock', 'Furggelen-Schneeschuhtrail')).toBe(1);
+    expect(nameRank('Bahnhof Rigi Kulm', 'Rigi Kulm')).toBe(1);
+    expect(nameRank('Pizol', 'Pizol – Ab Skigebiet Pizol')).toBe(3);
+    expect(nameRank('Wägitalersee', 'Chli Aubrig')).toBe(0);
+    expect(languagesFor({ lat: 46.49, lon: 7.03 })).toEqual(['fr', 'de', 'en']);
+    expect(languagesFor({ lat: 46.3, lon: 8.8 })).toEqual(['it', 'de', 'en']);
+    expect(languagesFor({ lat: 47.0, lon: 9.4 })).toEqual(['de', 'fr', 'en']);
+  });
+
+  /** Fake Wikimedia: no Wikipedia match, a Wikidata item «Furggelenstock» with an image, Commons files. */
+  const fakeWm = (opts: { wikidata: boolean }) => async (url: string) => {
+    const u = new URL(url);
+    const p = u.searchParams;
+    let body: unknown = {};
+    if (u.host.endsWith('wikipedia.org') && p.get('generator') === 'geosearch') body = { query: { pages: { 1: { title: 'Oberiberg', pageimage: 'O.jpg', thumbnail: { source: 'x' } } } } };
+    else if (u.host === 'www.wikidata.org' && p.get('list') === 'geosearch') body = { query: { geosearch: opts.wikidata ? [{ title: 'Q1' }, { title: 'Q2' }] : [] } };
+    else if (u.host === 'www.wikidata.org' && p.get('props') === 'labels') body = { entities: { Q1: { id: 'Q1', labels: { de: { value: 'Oberiberg' } } }, Q2: { id: 'Q2', labels: { de: { value: 'Furggelenstock' } } } } };
+    else if (u.host === 'www.wikidata.org' && p.get('props') === 'claims') body = { entities: { Q2: { claims: { P18: [{ mainsnak: { datavalue: { value: 'Furggelenstock aus SW.jpg' } } }] } } } };
+    else if (u.host === 'commons.wikimedia.org' && p.get('list') === 'geosearch')
+      body = {
+        query: {
+          geosearch: [
+            { title: 'File:Oberiberg - Swisstopo colour aerial photograph 1.jpg', dist: 100 },
+            { title: 'File:Kirche Oberiberg.jpg', dist: 200 },
+            { title: 'File:Blick vom Grat.jpg', dist: 400 },
+          ],
+        },
+      };
+    else if (u.host === 'commons.wikimedia.org' && p.get('prop') === 'imageinfo') {
+      const pages = (p.get('titles') ?? '').split('|').map((t, i) => [
+        i,
+        { title: t, imageinfo: [{ thumburl: `https://upload.example/${i}.jpg`, width: 4000, height: 2600, mime: 'image/jpeg', descriptionurl: `https://commons.example/${i}`, extmetadata: { Artist: { value: 'A' }, LicenseShortName: { value: 'CC BY 4.0' } } }] },
+      ]);
+      body = { query: { pages: Object.fromEntries(pages) } };
+    }
+    return { ok: true, json: async () => body };
+  };
+
+  it('takes the Wikidata image of a matching item', async () => {
+    const img = await fetchPlaceImage({ name: 'Furggelen-Schneeschuhtrail', summit: { lat: 47.03, lon: 8.75, elevation: 1500 } }, fakeWm({ wikidata: true }));
+    expect(img).toMatchObject({ source: 'wikidata', title: 'Furggelenstock', file: 'Furggelenstock aus SW.jpg', license: 'CC BY 4.0' });
+  });
+
+  it('else a Commons landscape photo close by – no aerial photos or churches', async () => {
+    const img = await fetchPlaceImage({ name: 'Furggelen-Schneeschuhtrail', summit: { lat: 47.03, lon: 8.75, elevation: 1500 } }, fakeWm({ wikidata: false }));
+    expect(img).toMatchObject({ source: 'commons', near: true, file: 'Blick vom Grat.jpg' });
+  });
+
+  it('offline: throws instead of returning «no picture»', async () => {
+    const offline = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await expect(fetchPlaceImage({ name: 'X', summit: { lat: 47, lon: 9, elevation: 0 } }, offline)).rejects.toThrow();
+  });
+});
+
+describe('rate limits', () => {
+  it('an error answer (429) is not taken as «no picture»', async () => {
+    const limited = async () => ({ ok: false, json: async () => ({}) });
+    await expect(fetchPlaceImage({ name: 'X', summit: { lat: 47, lon: 9, elevation: 0 } }, limited)).rejects.toThrow();
   });
 });

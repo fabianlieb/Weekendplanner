@@ -32,17 +32,23 @@ export function Thumb({ image, size = 64 }: { image: PlaceImage | undefined; siz
 }
 
 export function ImageCredit({ image }: { image: PlaceImage }) {
+  const source = image.source ?? 'wikipedia';
   return (
     <span className="tiny muted">
-      Bild: {image.artist ? `${image.artist} · ` : ''}
+      {image.near ? 'Foto in der Nähe · ' : ''}Bild: {image.artist ? `${image.artist} · ` : ''}
       {image.license ? `${image.license} · ` : ''}
       <a href={image.descriptionUrl ?? image.pageUrl} target="_blank" rel="noreferrer">
         Wikimedia Commons
-      </a>{' '}
-      ·{' '}
-      <a href={image.pageUrl} target="_blank" rel="noreferrer">
-        Wikipedia «{image.title}»
       </a>
+      {source !== 'commons' && (
+        <>
+          {' '}
+          ·{' '}
+          <a href={image.pageUrl} target="_blank" rel="noreferrer">
+            {source === 'wikidata' ? 'Wikidata' : 'Wikipedia'} «{image.title}»
+          </a>
+        </>
+      )}
     </span>
   );
 }
