@@ -16,7 +16,7 @@ import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
 import { durationText, suggestionTitle } from '../title';
-import { unchoosePlan } from '../../data/repositories';
+import { completePlan, unchoosePlan } from '../../data/repositories';
 import { isHutCheckTime } from '../../data/planner';
 import { LightLine } from './LightLine';
 
@@ -45,6 +45,11 @@ export function PlanCard({
 }) {
   // Two taps: «Plan entfernen» → «Entfernen» (no system dialog).
   const [confirming, setConfirming] = useState(false);
+  const complete = async () => {
+    await completePlan(getDb(), plan.weekend);
+    showToast('Tour abgeschlossen und im Tourenbuch eingetragen.');
+    onRemoved?.();
+  };
   const remove = async () => {
     await unchoosePlan(getDb(), plan.weekend);
     showToast('Plan entfernt.');
@@ -106,6 +111,12 @@ export function PlanCard({
           <strong>{checkToday.status === 'holds' ? (checkToday.kind === 'hut' ? HUT_CHECK.holds : CHECK_HOLDS) : checkToday.kind === 'hut' ? HUT_CHECK.skip : 'Wechsel auf Plan B empfohlen'}</strong>
           {checkToday.reason && <span className="small"> {checkToday.reason}</span>}
         </div>
+      )}
+
+      {(isToday || past) && (
+        <button type="button" className="btn btn-done" onClick={() => void complete()}>
+          <MiniIcon name="check" size={20} /> Tour abschliessen
+        </button>
       )}
 
       <div className="row">

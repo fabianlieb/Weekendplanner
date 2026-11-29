@@ -160,6 +160,44 @@ export async function latestWeekendPlan(db: PlannerDB): Promise<WeekendPlan | un
 }
 
 /** Removes the chosen plan of a weekend (the suggestions stay); its checks go with it. */
+/**
+ * «Tour abschliessen»: the chosen plan goes to the done tours of the weekend (Tourenbuch: «gemacht»),
+ * the place is marked «schon gemacht», and no plan is active any more.
+ */
+export async function completePlan(db: PlannerDB, weekend: IsoDate, now: Date = new Date()): Promise<void> {
+  const plan = await db.weekendPlans.get(weekend);
+  const chosen = plan?.chosen ?? (plan?.chosenId ? [...plan.suggestions, ...(plan.planB ? [plan.planB] : [])].find((s) => s.id === plan.chosenId) : undefined);
+  if (!plan || !chosen) return;
+  const markedDone = await markDone(db, chosen.candidateId, true);
+  const { chosenId: _id, chosen: _chosen, ...rest } = plan;
+  await db.weekendPlans.put({ ...rest, checks: [], completed: [...(plan.completed ?? []), { suggestion: chosen, completedAt: now.toISOString(), markedDone }] });
+}
+
+/** «Rückgängig»: the done tour becomes the chosen plan again (only if no other plan is chosen). */
+export async function reopenPlan(db: PlannerDB, weekend: IsoDate, suggestionId: string): Promise<void> {
+  const plan = await db.weekendPlans.get(weekend);
+  const done = plan?.completed?.find((c) => c.suggestion.id === suggestionId);
+  if (!plan || !done || plan.chosenId) return;
+  if (done.markedDone) await markDone(db, done.suggestion.candidateId, false);
+  const completed = (plan.completed ?? []).filter((c) => c !== done);
+  const { completed: _c, ...rest } = plan;
+  await db.weekendPlans.put({ ...rest, ...(completed.length ? { completed } : {}), chosenId: done.suggestion.id, chosen: done.suggestion });
+}
+
+/** Sets «schon gemacht» on an own entry or a catalogue entry; true if it changed. */
+async function markDone(db: PlannerDB, candidateId: string, done: boolean): Promise<boolean> {
+  const own = await db.candidates.get(candidateId);
+  if (own) {
+    if (own.done === done) return false;
+    await db.candidates.put({ ...own, done });
+    return true;
+  }
+  const state = (await db.catalogState.get(candidateId)) ?? { id: candidateId };
+  if ((state.done ?? false) === done) return false;
+  await db.catalogState.put({ ...state, done });
+  return true;
+}
+
 export async function unchoosePlan(db: PlannerDB, weekend: IsoDate): Promise<void> {
   const plan = await db.weekendPlans.get(weekend);
   if (!plan) return;

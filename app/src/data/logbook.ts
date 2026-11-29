@@ -41,6 +41,23 @@ export function buildLogbook(plans: readonly WeekendPlan[], feedback: readonly F
   const fb = new Map(feedback.map((f) => [f.weekend, f]));
   const out: LogEntry[] = [];
   for (const p of plans) {
+    // Ticked-off tours («Tour abschliessen») are done, whatever the feedback says.
+    for (const c of p.completed ?? []) {
+      const s = c.suggestion;
+      const k = byId.get(s.candidateId);
+      out.push({
+        weekend: p.weekend,
+        date: s.date,
+        candidateId: s.candidateId,
+        name: s.candidateName,
+        activity: s.activity,
+        activityLabel: s.activityLabel,
+        status: 'done',
+        ...(k?.elevationGain ? { elevationGain: k.elevationGain } : {}),
+        ...(k ? { point: { lat: k.summit.lat, lon: k.summit.lon } } : {}),
+        ...(s.overnight ? { hut: true } : {}),
+      });
+    }
     const s = chosenOf(p);
     if (!s) continue;
     const f = fb.get(p.weekend);

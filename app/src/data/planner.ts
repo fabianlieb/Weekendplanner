@@ -123,7 +123,7 @@ export async function loadPreferences(db: PlannerDB, feedback: readonly Feedback
   const since = ((await db.settings.get(LEARNING_SINCE_KEY))?.value as IsoDate | undefined) ?? '';
   const choices = plans
     .filter((p) => p.weekend !== currentWeekend && p.weekend > since)
-    .map((p) => p.chosen ?? (p.chosenId ? findSuggestion(p, p.chosenId) : undefined))
+    .flatMap((p) => [p.chosen ?? (p.chosenId ? findSuggestion(p, p.chosenId) : undefined), ...(p.completed ?? []).map((c) => c.suggestion)])
     .filter((s): s is Suggestion => !!s)
     .map((s) => ({ candidateId: s.candidateId, activity: s.activity }));
   return learnPreferences(
@@ -299,6 +299,10 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
         })()
       : {}),
     checks: previous?.checks ?? [],
+    // Ticked-off tours, packing and the checklist before the start survive a recomputation.
+    ...(previous?.completed?.length ? { completed: previous.completed } : {}),
+    ...(previous?.packed ? { packed: previous.packed } : {}),
+    ...(previous?.startChecks ? { startChecks: previous.startChecks } : {}),
     excludedSummary: summariseExclusions(result.excluded, validIds),
     awaitingColour: awaitingColour(result.excluded),
     radar: spotRadar({ candidates, weather, dates: Array.from({ length: 7 }, (_, i) => addDays(today, i)) }),

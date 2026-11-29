@@ -40,7 +40,7 @@ export function FeedbackView() {
   }, [data]);
 
   if (!data) return null;
-  const chosen = data.plan ? chosenSuggestion(data.plan) : undefined;
+  const chosen = data.plan ? (chosenSuggestion(data.plan) ?? data.plan.completed?.at(-1)?.suggestion) : undefined;
   // Rate each of the (up to) 3 suggestions; the count of fitting ones follows from that.
   const rateable = data.plan?.suggestions.slice(0, 3) ?? [];
   const perSuggestion = rateable.length > 0;

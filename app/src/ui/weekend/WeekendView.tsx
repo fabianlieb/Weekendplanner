@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getDb, type WeekendPlan } from '../../data/db';
 import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint } from '../../data/planner';
 import { getCatalog } from '../../data/catalog';
-import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, saveLastInput } from '../../data/repositories';
+import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, reopenPlan, saveLastInput } from '../../data/repositories';
+import { MiniIcon } from '../miniIcons';
+import { planDays } from '../format';
+import { suggestionTitle } from '../title';
 import { asksTrainedGroup } from '../../engine/profile';
 import { TRAINED_GROUP_QUESTION, shortDate } from '../../engine/texts';
 import type { Candidate, DayForm, MaxTravelHours, Profile, TimeBudget, TravelMode, WeekendInput } from '../../engine/types';
@@ -86,7 +89,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       const wd = weekday(today);
       const fbTime = (wd === 0 && hour >= 17) || (wd >= 1 && wd <= 3);
       const fbPlan = fbTime ? await getWeekendPlan(db, fbWeekend) : undefined;
-      const feedbackDue = fbPlan?.chosenId && !(await db.feedback.get(fbWeekend)) ? fbWeekend : undefined;
+      const feedbackDue = (fbPlan?.chosenId || fbPlan?.completed?.length) && !(await db.feedback.get(fbWeekend)) ? fbWeekend : undefined;
       setData({ profile, candidates, ...(feedbackDue ? { feedbackDue } : {}) });
       const choice = last && (last.startPointId === HERE || profile.startPoints.some((s) => s.id === last.startPointId)) ? last.startPointId : HERE;
       const inp: WeekendInput = { ...DEFAULT_INPUT, ...(last ?? {}), startPointId: choice, trainedGroupConfirmed: false };
@@ -146,6 +149,23 @@ export function WeekendView(_props: { params: Record<string, string> }) {
           </button>
         </div>
       )}
+
+      {plan?.completed?.map((c) => (
+        <div key={c.suggestion.id} className="done-card">
+          <span className="done-check" aria-hidden="true">
+            <MiniIcon name="check" size={20} />
+          </span>
+          <span className="done-text">
+            <span className="overline">Abgeschlossen · {planDays(c.suggestion)}</span>
+            <strong>{suggestionTitle(c.suggestion)}</strong>
+          </span>
+          {!chosen && (
+            <button type="button" className="link-quiet" onClick={() => void reopenPlan(db, plan.weekend, c.suggestion.id).then(() => getWeekendPlan(db, plan.weekend)).then(setPlan)}>
+              Rückgängig
+            </button>
+          )}
+        </div>
+      ))}
 
       {plan && chosen && (
         <PlanCard

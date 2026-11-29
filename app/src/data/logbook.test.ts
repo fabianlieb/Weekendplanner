@@ -96,3 +96,47 @@ describe('Plan entfernen', () => {
     expect(p.suggestions.length).toBe(r.suggestions.length);
   });
 });
+
+describe('Tour abschliessen', () => {
+  let db: PlannerDB;
+  beforeEach(async () => {
+    db = new PlannerDB(`complete-${Math.random()}`);
+    await db.open();
+  });
+  afterEach(async () => {
+    db.close();
+    await db.delete();
+  });
+
+  it('ticks the plan off: Tourenbuch «gemacht», place «schon gemacht», no active plan; undo restores', async () => {
+    const { completePlan, reopenPlan } = await import('./repositories');
+    const { needsAutoCompute } = await import('./planner');
+    await db.weekendPlans.put(plan('2026-12-05', a!, { checks: [{ checkedAt: 'x', date: '2026-12-04', status: 'holds' }] }));
+    await completePlan(db, '2026-12-05', new Date('2026-12-05T15:00:00Z'));
+    const p = (await db.weekendPlans.get('2026-12-05'))!;
+    expect(p.chosenId).toBeUndefined();
+    expect(p.completed?.map((c) => c.suggestion.id)).toEqual([a!.id]);
+    expect((await db.catalogState.get(a!.candidateId))?.done).toBe(true);
+    // no active plan: the app may suggest the rest of the weekend again
+    expect(needsAutoCompute({ ...p, suggestions: [{ ...b!, date: '2026-12-05' }] }, '2026-12-05', 21, 21 * 60)).toBe(true);
+    const log = buildLogbook([p], [], new Map(), '2026-12-05');
+    expect(log[0]).toMatchObject({ candidateId: a!.candidateId, status: 'done' });
+
+    await reopenPlan(db, '2026-12-05', a!.id);
+    const back = (await db.weekendPlans.get('2026-12-05'))!;
+    expect(back.chosenId).toBe(a!.id);
+    expect(back.completed).toBeUndefined();
+    expect((await db.catalogState.get(a!.candidateId))?.done).toBe(false);
+  });
+
+  it('a second tour of the weekend can be chosen and ticked off too', async () => {
+    const { completePlan, choosePlan } = await import('./repositories');
+    await db.weekendPlans.put(plan('2026-12-05', a!));
+    await completePlan(db, '2026-12-05');
+    await choosePlan(db, '2026-12-05', b!.id);
+    await completePlan(db, '2026-12-05');
+    const p = (await db.weekendPlans.get('2026-12-05'))!;
+    expect(p.completed?.map((c) => c.suggestion.id)).toEqual([a!.id, b!.id]);
+    expect(buildLogbook([p], [], new Map(), '2026-12-07').filter((e) => e.status === 'done')).toHaveLength(2);
+  });
+});

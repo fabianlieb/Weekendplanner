@@ -1,9 +1,9 @@
 import { getDb } from '../../data/db';
 import { currentWeekendPlan, findSuggestion } from '../../data/planner';
 import { CATALOG_ATTRIBUTION, getCandidate } from '../../data/catalog';
-import { choosePlan, setPacked } from '../../data/repositories';
+import { choosePlan, completePlan, setPacked } from '../../data/repositories';
 import { packingList } from '../../engine/packing';
-import { formatTime } from '../../engine/util';
+import { formatTime, zurichToday } from '../../engine/util';
 import { PageHead, Section, showToast, useAsync } from '../components';
 import { NavigateIcon, SportIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
@@ -218,7 +218,20 @@ export function DetailView({ id }: { id: string | undefined }) {
       </Section>
 
       <div className="action-bar">
-        {chosen ? (
+        {chosen && s.date <= zurichToday() ? (
+          <button
+            type="button"
+            className="btn btn-done grow"
+            onClick={() =>
+              void completePlan(db, plan.weekend).then(() => {
+                showToast('Tour abgeschlossen und im Tourenbuch eingetragen.');
+                navigate('suggestions');
+              })
+            }
+          >
+            <MiniIcon name="check" size={20} /> Tour abschliessen
+          </button>
+        ) : chosen ? (
           <button type="button" className="btn btn-dark grow" onClick={() => navigate('check')}>
             Dein Plan · Vorabend-Check
           </button>

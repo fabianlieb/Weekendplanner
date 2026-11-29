@@ -221,6 +221,10 @@ Die Vorschläge gelten immer für das kommende bzw. laufende Wochenende (Samstag
 
 Automatisch neu gerechnet wird beim Öffnen: ohne Vorschläge, einmal pro Tag ab 05:00 und – solange kein Plan gewählt ist – sobald ein Vorschlag vorbei ist. Ein gewählter Plan bleibt; der Vorabend- und Morgen-Check prüfen ihn wie bisher.
 
+### Tour abschliessen
+
+Am Tag der Tour (und danach) zeigt «Dein Plan» den Knopf **Tour abschliessen** mit Häkchen, ebenso der Detailplan. Ein Tipp trägt die Tour im Tourenbuch als «gemacht» ein, markiert den Ort als «schon gemacht» und beendet den Plan. Danach ist kein Plan mehr aktiv: Die App schlägt den Rest des Wochenendes wieder vor (am Samstag also den Sonntag), und du kannst eine zweite Tour wählen und ebenfalls abschliessen. Oben steht die erledigte Tour mit Häkchen und «Rückgängig» (holt sie als Plan zurück und hebt «schon gemacht» wieder auf, falls es erst dadurch gesetzt wurde). Das Feedback am Sonntagabend bleibt freiwillig.
+
 ### Hütten mit Übernachtung (zwei Tage)
 
 Sind Samstag **und** Sonntag frei (Zeitbudget nicht «frei»), schlägt die App auch Zweitagestouren mit einer Nacht in einer Hütte vor, etwa «Zweitages-Skitour Lidernenhütte SAC und Spilauer Stock»: Samstag Anreise und Aufstieg zur Hütte, Sonntag eine Tour ab der Hütte (falls vorhanden) und Abstieg bzw. Abfahrt ins Tal auf dem Zustieg.

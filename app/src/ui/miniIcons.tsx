@@ -15,6 +15,7 @@ export type MiniIconName =
   | 'train'
   | 'home'
   | 'hut'
+  | 'check'
   | 'lift'
   | 'ski'
   | 'up'
@@ -80,6 +81,7 @@ const PATHS: Record<MiniIconName, ReactNode> = {
     </>
   ),
   home: <path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5" />,
+  check: <path d="M4.5 12.5 9.5 17.5 19.5 6.5" />,
   hut: <path d="M2 14.5 12 4.5l10 10M5 11.5V20h14v-8.5M9.5 20v-5h5v5M16 7.5V4.5h2.2v5.2" />,
   lift: (
     <>

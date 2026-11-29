@@ -42,6 +42,13 @@ export interface EveningCheckRecord {
   alternativeId?: string;
 }
 
+export interface CompletedTour {
+  suggestion: Suggestion | PlanB;
+  completedAt: string;
+  /** The place was marked «schon gemacht» by this (undone with «Rückgängig»). */
+  markedDone: boolean;
+}
+
 /** Suggestions of one weekend, the chosen plan and the evening checks. */
 export interface WeekendPlan {
   /** Saturday of the weekend (or Sunday if computed on a Sunday). */
@@ -55,6 +62,8 @@ export interface WeekendPlan {
   chosenId?: string;
   /** Snapshot of the chosen suggestion: it stays even if a later recomputation no longer lists it. */
   chosen?: Suggestion | PlanB;
+  /** Tours ticked off as done («Tour abschliessen»); then no plan is active and another can be chosen. */
+  completed?: CompletedTour[];
   checks: EveningCheckRecord[];
   /** Number of candidates not suggested at all, per reason (a candidate may count for several). */
   excludedSummary?: Partial<Record<ExclusionReason, number>>;
