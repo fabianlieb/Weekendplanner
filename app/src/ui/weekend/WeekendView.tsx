@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getDb, type WeekendPlan } from '../../data/db';
-import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint } from '../../data/planner';
+import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint, weekendDays, weekendKey, weekendOver } from '../../data/planner';
 import { getCatalog } from '../../data/catalog';
 import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, reopenPlan, saveLastInput } from '../../data/repositories';
 import { MiniIcon } from '../miniIcons';
@@ -13,7 +13,7 @@ import { suggestionTitle } from '../title';
 import { asksTrainedGroup } from '../../engine/profile';
 import { TRAINED_GROUP_QUESTION, shortDate } from '../../engine/texts';
 import type { Candidate, DayForm, MaxTravelHours, Profile, TimeBudget, TravelMode, WeekendInput } from '../../engine/types';
-import { upcomingWeekend, weekday, zurichHour, zurichMinutes, zurichToday } from '../../engine/util';
+import { addDays, weekday, zurichHour, zurichMinutes, zurichToday } from '../../engine/util';
 import { Choice, Notice, PageHead, Section } from '../components';
 import { formatClock } from '../format';
 import { RefreshIcon } from '../icons';
@@ -39,9 +39,13 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const db = getDb();
   const today = zurichToday();
   const hour = zurichHour();
-  const weekend = upcomingWeekend(today);
+  const thisWeekend = weekendKey(today);
   const [data, setData] = useState<Loaded>();
   const [plan, setPlan] = useState<WeekendPlan>();
+  /** On Sunday evening the screen shows the next weekend; this one stays for its ticked-off tours. */
+  const [past, setPast] = useState<WeekendPlan>();
+  const weekend = weekendDays(plan?.weekend ?? thisWeekend, today);
+  const nextWeekend = !!plan && plan.weekend > thisWeekend;
   const [input, setInput] = useState<WeekendInput>();
   const [trained, setTrained] = useState<boolean>();
   const [panel, setPanel] = useState(false);
@@ -69,12 +73,26 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       );
       await saveLastInput(db, inp);
       setPlan(res.plan);
+      setPast(res.plan.weekend !== thisWeekend ? await getWeekendPlan(db, thisWeekend) : undefined);
       setPanel(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Loads the plan again (after ticking off, «Rückgängig» or removing the plan). */
+  const reload = async (): Promise<WeekendPlan | undefined> => {
+    const p = await currentWeekendPlan(db);
+    setPlan(p);
+    setPast(p && p.weekend !== thisWeekend ? await getWeekendPlan(db, thisWeekend) : undefined);
+    return p;
+  };
+  /** After the active plan ended: the rest of the weekend (or the next one) may need suggestions. */
+  const afterRemoved = async (profile: Profile) => {
+    const p = await reload();
+    if (input && needsAutoCompute(p, today, zurichHour(), zurichMinutes(new Date(), today))) await compute(input, profile);
   };
 
   useEffect(() => {
@@ -87,7 +105,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       // Feedback prompt: Sunday evening to Wednesday, if last weekend had a chosen plan without feedback.
       const fbWeekend = feedbackWeekend(today);
       const wd = weekday(today);
-      const fbTime = (wd === 0 && hour >= 17) || (wd >= 1 && wd <= 3);
+      const fbTime = (wd === 0 && (hour >= 17 || weekendOver(new Date()))) || (wd >= 1 && wd <= 3);
       const fbPlan = fbTime ? await getWeekendPlan(db, fbWeekend) : undefined;
       const feedbackDue = (fbPlan?.chosenId || fbPlan?.completed?.length) && !(await db.feedback.get(fbWeekend)) ? fbWeekend : undefined;
       setData({ profile, candidates, ...(feedbackDue ? { feedbackDue } : {}) });
@@ -95,6 +113,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       const inp: WeekendInput = { ...DEFAULT_INPUT, ...(last ?? {}), startPointId: choice, trainedGroupConfirmed: false };
       setInput(inp);
       setPlan(existing);
+      if (existing && existing.weekend !== thisWeekend) setPast(await getWeekendPlan(db, thisWeekend));
       if (candidates.length > 0 && needsAutoCompute(existing, today, hour, zurichMinutes(new Date(), today))) await compute(inp, profile);
     })();
     // runs once on open
@@ -107,7 +126,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const modeOf = (inp: WeekendInput): TravelMode =>
     inp.travelMode ?? profile.travelMode ?? profile.startPoints.find((s) => s.id === inp.startPointId)?.mode ?? 'car';
   const nothingPlanned = (!weekend.sat || input.budget.sat === 'free') && input.budget.sun === 'free';
-  const head = <PageHead overline={WEEKDAY[weekday(today)]} title="Dein Wochenende" />;
+  const head = <PageHead overline={nextWeekend ? 'Nächstes Wochenende' : WEEKDAY[weekday(today)]} title="Dein Wochenende" />;
 
   if (candidates.length === 0) {
     return (
@@ -150,7 +169,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
         </div>
       )}
 
-      {plan?.completed?.map((c) => (
+      {[...(past?.completed ?? []).map((c) => ({ c, weekend: past!.weekend })), ...(plan?.completed ?? []).map((c) => ({ c, weekend: plan!.weekend }))].map(({ c, weekend: w }) => (
         <div key={c.suggestion.id} className="done-card">
           <span className="done-check" aria-hidden="true">
             <MiniIcon name="check" size={20} />
@@ -160,7 +179,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
             <strong>{suggestionTitle(c.suggestion)}</strong>
           </span>
           {!chosen && (
-            <button type="button" className="link-quiet" onClick={() => void reopenPlan(db, plan.weekend, c.suggestion.id).then(() => getWeekendPlan(db, plan.weekend)).then(setPlan)}>
+            <button type="button" className="link-quiet" onClick={() => void reopenPlan(db, w, c.suggestion.id).then(reload)}>
               Rückgängig
             </button>
           )}
@@ -174,7 +193,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
           candidate={candidates.find((c) => c.id === chosen.candidateId)}
           today={today}
           hour={hour}
-          onRemoved={() => void getWeekendPlan(db, plan.weekend).then(setPlan)}
+          onRemoved={() => void afterRemoved(profile)}
         />
       )}
 
@@ -273,6 +292,11 @@ export function WeekendView(_props: { params: Record<string, string> }) {
         </div>
       )}
 
+      {nextWeekend && weekday(today) === 0 && (
+        <span className="small muted">
+          Für dieses Wochenende geht heute nichts mehr. Das sind Vorschläge fürs nächste: {shortDate(plan.weekend)} und {shortDate(addDays(plan.weekend, 1))}
+        </span>
+      )}
       {plan && <SuggestionList plan={plan} />}
       {plan && <RadarList hits={plan.radar} hasFavorites={candidates.some((c) => c.favorite)} />}
       {!plan && busy && <span className="small muted">Vorschläge werden berechnet …</span>}

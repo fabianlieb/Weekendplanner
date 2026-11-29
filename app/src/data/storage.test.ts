@@ -11,10 +11,11 @@ beforeAll(() => {
   vi.stubGlobal('fetch', () => Promise.reject(new Error('no network in tests')));
 });
 import { ManualRiskProvider } from './manualRiskProvider';
-import { HERE, adoptAlternative, chosenSuggestion, computeSuggestions, explainCandidate, feedbackWeekend, loadPreferences, needsAutoCompute, resolveStartPoint, runEveningCheck, summariseExclusions, weekendKey } from './planner';
+import { HERE, adoptAlternative, chosenSuggestion, computeSuggestions, currentWeekendPlan, planningWeekend, weekendOver, explainCandidate, feedbackWeekend, loadPreferences, needsAutoCompute, resolveStartPoint, runEveningCheck, summariseExclusions, weekendKey } from './planner';
 import {
   DEFAULT_PROFILE,
   choosePlan,
+  completePlan,
   deleteCandidate,
   getLastInput,
   getProfile,
@@ -257,6 +258,47 @@ describe('planner (storage + weather + engine)', () => {
     const withColours = await runEveningCheck(db, { now: FRIDAY, fetchFn: weatherFetch(), catalog: [] });
     if (withColours.status === 'checked') expect(withColours.result.status).toBe('holds');
     expect((await db.weekendPlans.get(plan.weekend))?.checks).toHaveLength(2);
+  });
+
+  describe('Sunday: once today is over, the next weekend', () => {
+    // Sunday 2026-12-06; sunset in the centre of Switzerland about 16:35
+    const SUN_EVENING = new Date('2026-12-06T17:00:00Z'); // 18:00
+    const SUN_AFTERNOON = new Date('2026-12-06T15:15:00Z'); // 16:15: nothing fits in daylight any more
+    const SUN_MORNING = new Date('2026-12-06T07:00:00Z'); // 08:00
+    const later = () => fakeFetch({ start: '2026-12-03', days: 11, primaryHours: 24 * 7 });
+
+    it('detects the end of the weekend at sunset', () => {
+      expect(weekendOver(SUN_EVENING)).toBe(true);
+      expect(weekendOver(SUN_MORNING)).toBe(false);
+      expect(weekendOver(new Date('2026-12-05T20:00:00Z'))).toBe(false); // Saturday evening
+    });
+
+    it('Sunday evening without an active plan: suggestions for the next weekend', async () => {
+      await seed();
+      expect(await planningWeekend(db, SUN_EVENING)).toBe('2026-12-12');
+      const { plan } = await computeSuggestions(db, input, { now: SUN_EVENING, fetchFn: later(), catalog: [] });
+      expect(plan.weekend).toBe('2026-12-12');
+      expect(plan.suggestions.length).toBeGreaterThan(0);
+      expect(plan.suggestions.every((s) => s.date >= '2026-12-12')).toBe(true);
+      expect((await currentWeekendPlan(db, SUN_EVENING))?.weekend).toBe('2026-12-12');
+    });
+
+    it('Sunday afternoon: nothing fits any more today → the next weekend', async () => {
+      await seed();
+      const { plan } = await computeSuggestions(db, input, { now: SUN_AFTERNOON, fetchFn: later(), catalog: [] });
+      expect(plan.weekend).toBe('2026-12-12');
+      expect((await currentWeekendPlan(db, SUN_AFTERNOON))?.weekend).toBe('2026-12-12');
+    });
+
+    it('an active plan keeps the current weekend until it is ticked off', async () => {
+      await seed();
+      const { plan } = await computeSuggestions(db, input, { now: SUN_MORNING, fetchFn: later(), catalog: [] });
+      expect(plan.weekend).toBe('2026-12-05');
+      await choosePlan(db, plan.weekend, plan.suggestions[0]!.id);
+      expect((await currentWeekendPlan(db, SUN_EVENING))?.weekend).toBe('2026-12-05');
+      await completePlan(db, plan.weekend, SUN_EVENING);
+      expect(await planningWeekend(db, SUN_EVENING)).toBe('2026-12-12');
+    });
   });
 
   it('evening check without a chosen plan asks to choose', async () => {

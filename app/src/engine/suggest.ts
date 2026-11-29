@@ -56,6 +56,8 @@ export interface EngineContext {
   today: IsoDate;
   feedback?: readonly Feedback[];
   astro?: AstroFn;
+  /** The days to plan (Saturday key → days); default: the upcoming weekend of `today`. */
+  weekend?: Partial<Record<DayKey, IsoDate>>;
   /** Restrict to these dates (used by the evening check). */
   onlyDates?: readonly IsoDate[];
   /** Learned from chosen plans and ratings (score bonus). */
@@ -155,7 +157,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
   const { profile, input } = ctx;
   const startPoint = profile.startPoints.find((s) => s.id === input.startPointId);
   const cap = capacity(profile, input.dayForm, ctx.feedback ?? []);
-  const weekend = upcomingWeekend(ctx.today);
+  const weekend = ctx.weekend ?? upcomingWeekend(ctx.today);
   const days = (['sat', 'sun'] as DayKey[]).filter((d) => {
     const date = weekend[d];
     return date !== undefined && (!ctx.onlyDates || ctx.onlyDates.includes(date));

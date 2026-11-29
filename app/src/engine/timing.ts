@@ -86,6 +86,8 @@ export function computeTiming(input: TimingInput): TimingResult {
   if (option.slot === 'evening') {
     const activityStart = astro.sunset + cfg.eveningStartAfterSunset;
     const departure = activityStart - travel - buffer;
+    // On the day itself the evening outing may already be too late (it does not start later in the night).
+    if (departure < earliestStart) return { ok: false, reason: 'start_too_early' };
     const activityEnd = activityStart + duration;
     return finish({ departure, activityStart, activityEnd, back: activityEnd + travel, window: { start: activityStart, end: activityEnd } });
   }

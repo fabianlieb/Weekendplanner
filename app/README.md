@@ -217,7 +217,7 @@ Darunter eine kurze **Checkliste vor dem Start** (pro Plan abgehakt, nur im Ger�
 
 ### Planen, wann du willst
 
-Die Vorschläge gelten immer für das kommende bzw. laufende Wochenende (Samstag und Sonntag), egal an welchem Tag du die App öffnest. Am Wochenende selbst zählt die Uhrzeit: Für heute ist die früheste Abfahrt jetzt plus 20 Minuten (`THRESHOLDS.time.readyMinutes`) – eine Tour kann also auch später starten, wenn das Tageslicht reicht; was nicht mehr geht, steht unter «heute zu spät». Am Samstagabend gibt es so nur noch Vorschläge für Sonntag, am Sonntag nur für den Rest des Sonntags.
+Die Vorschläge gelten immer für das kommende bzw. laufende Wochenende (Samstag und Sonntag), egal an welchem Tag du die App öffnest. Am Wochenende selbst zählt die Uhrzeit: Für heute ist die früheste Abfahrt jetzt plus 20 Minuten (`THRESHOLDS.time.readyMinutes`) – eine Tour kann also auch später starten, wenn das Tageslicht reicht; was nicht mehr geht, steht unter «heute zu spät». Am Samstagabend gibt es so nur noch Vorschläge für Sonntag, am Sonntag nur für den Rest des Sonntags. Ist am Sonntag kein Plan aktiv (oder abgeschlossen) und geht heute nichts mehr – ab Sonnenuntergang (Schweizer Mitte, `THRESHOLDS.time.weekendOverAtSunsetOf`) oder weil für den Rest des Tages nichts passt –, zeigt die App das nächste Wochenende. Abgeschlossene Touren bleiben oben sichtbar.
 
 Automatisch neu gerechnet wird beim Öffnen: ohne Vorschläge, einmal pro Tag ab 05:00 und – solange kein Plan gewählt ist – sobald ein Vorschlag vorbei ist. Ein gewählter Plan bleibt; der Vorabend- und Morgen-Check prüfen ihn wie bisher.
 

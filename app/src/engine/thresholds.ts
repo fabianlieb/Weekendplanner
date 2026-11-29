@@ -33,6 +33,11 @@ export const THRESHOLDS = {
     hutStartBeforeSunrise: 30,
     /** Break at the hut between the tour and the way down (pack up, drink), minutes. */
     hutBreakMinutes: 30,
+    /**
+     * Sunday from sunset here (centre of Switzerland) on, the weekend is over: without an active plan
+     * the planner then looks at the next weekend.
+     */
+    weekendOverAtSunsetOf: { lat: 46.8, lon: 8.23, elevation: 600 },
     /** Planning on the day itself: leave at the earliest this long after now (getting ready), minutes. */
     readyMinutes: 20,
     /** Two days are worth a longer journey: the travel limit is this much higher, minutes. */
