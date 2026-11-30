@@ -213,7 +213,7 @@ export function CandidateEditor({ id, kind }: { id?: string; kind?: string }) {
   return (
     <div className="stack">
       <button type="button" className="back-link" onClick={back}>
-        ‹ Eigene Liste
+        ‹ Orte
       </button>
       <header className="page-head">
         <span className="overline">{isNew ? 'Neuer Eintrag' : KIND_LABEL[d.kind]}</span>

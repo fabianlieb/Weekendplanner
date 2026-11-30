@@ -17,8 +17,8 @@ export function CatalogDetail({ id }: { id: string }) {
   const db = getDb();
   const { data, reload } = useAsync(async () => ({ c: await getCandidate(db, id), profile: await getProfile(db) }), [id]);
   const back = (
-    <button type="button" className="back-link" onClick={() => navigate('list', { src: 'catalog' })}>
-      ‹ Katalog
+    <button type="button" className="back-link" onClick={() => navigate('list')}>
+      ‹ Orte
     </button>
   );
   if (!data) return null;

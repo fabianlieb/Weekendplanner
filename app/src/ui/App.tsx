@@ -67,7 +67,7 @@ export function App() {
         ) : p.edit !== undefined ? (
           <CandidateEditor id={p.edit === 'new' ? undefined : p.edit} kind={p.kind} />
         ) : (
-          <CandidatesScreen welcome={p.welcome === '1'} src={p.src === 'catalog' ? 'catalog' : 'own'} />
+          <CandidatesScreen welcome={p.welcome === '1'} />
         );
       break;
     case 'map':

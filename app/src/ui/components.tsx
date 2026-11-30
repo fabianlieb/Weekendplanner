@@ -7,7 +7,7 @@ import { SLF_URL, SNOW_ATTRIBUTION } from '../data/snow';
 import { BULLETIN_ATTRIBUTION } from '../data/slf';
 import { LINKS, RISK_COLOR_SHORT } from './labels';
 
-export function PageHead({ overline, title, lead, icon }: { overline?: string; title: string; lead?: ReactNode; icon?: ReactNode }) {
+export function PageHead({ overline, title, lead, icon, action }: { overline?: string; title: string; lead?: ReactNode; icon?: ReactNode; action?: ReactNode }) {
   return (
     <header className="page-head">
       {overline && (
@@ -16,7 +16,14 @@ export function PageHead({ overline, title, lead, icon }: { overline?: string; t
           {overline}
         </span>
       )}
-      <h1>{title}</h1>
+      {action ? (
+        <div className="head-row">
+          <h1>{title}</h1>
+          {action}
+        </div>
+      ) : (
+        <h1>{title}</h1>
+      )}
       {lead && <span className="lead">{lead}</span>}
     </header>
   );

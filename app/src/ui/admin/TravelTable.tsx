@@ -54,7 +54,7 @@ export function TravelTable() {
   return (
     <div className="stack">
       <button type="button" className="back-link" onClick={back}>
-        ‹ Eigene Liste
+        ‹ Orte
       </button>
       <PageHead overline="Liste" title="Anreisezeiten" lead="Minuten, einfache Fahrt mit dem Auto. Leer = automatisch: berechnete Fahrzeit, sonst Schätzung aus der Luftlinie (grau)." />
 
