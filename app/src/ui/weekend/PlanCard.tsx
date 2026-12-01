@@ -7,9 +7,10 @@ import { addDays, formatTime, zurichMinutes } from '../../engine/util';
 import { RiskBadge, showToast } from '../components';
 import { planDays } from '../format';
 import { googleMapsUrl, navigationTarget } from '../geo';
-import { NavigateIcon, SportIcon } from '../icons';
+import { NavigateIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
-import { Thumb, usePlaceMedia } from '../media';
+import { PlaceThumb, usePlaceMedia } from '../media';
+import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 import { ShareButton, useShareLink } from './ShareButton';
 import { tourReportText, whatsappUrl } from '../tourReport';
 import { navigate } from '../router';
@@ -56,7 +57,7 @@ export function PlanCard({
     setConfirming(false);
     onRemoved?.();
   };
-  const { image } = usePlaceMedia(chosen.candidateId);
+  const { image, candidate: place, loading } = usePlaceMedia(chosen.candidateId);
   const shareLink = useShareLink(chosen, candidate);
   const departure = chosen.schedule[0];
   const back = chosen.schedule.at(-1);
@@ -82,12 +83,15 @@ export function PlanCard({
       </div>
       <button type="button" className="plan-title card-head" onClick={() => navigate('detail', { id: chosen.id })}>
         <span className="card-head-text">
-          <span className="card-title">{suggestionTitle(chosen)}</span>
+          <span className="card-title">
+            <PlaceSymbolIcon kind={ACTIVITY_KIND[chosen.activity]} size={32} label={chosen.activityLabel} />
+            <span className="card-title-text">{suggestionTitle(chosen)}</span>
+          </span>
           <span className="card-sub">
-            <SportIcon activity={chosen.activity} /> {[durationText(chosen), chosen.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ') || chosen.activityLabel}
+            {[durationText(chosen), chosen.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ') || chosen.activityLabel}
           </span>
         </span>
-        <Thumb image={image} size={72} />
+        <PlaceThumb image={image} point={(candidate ?? place)?.summit} size={96} loading={loading} />
       </button>
       {chosen.weather && <WeatherChips w={chosen.weather} activity={chosen.activity} slot={chosen.slot} />}
       {departure && back && (

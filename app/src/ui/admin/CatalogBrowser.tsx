@@ -13,7 +13,7 @@ import { StarIcon } from '../icons';
 import { KIND_LABEL, KIND_ORDER, KIND_PLURAL } from '../labels';
 import { navigate } from '../router';
 import type { MapRow } from './CatalogMap';
-import { PlaceSymbolIcon } from './placeSymbols';
+import { PlaceSymbolIcon } from '../placeSymbols';
 
 const CatalogMap = lazy(() => import('./CatalogMap').then((m) => ({ default: m.CatalogMap })));
 

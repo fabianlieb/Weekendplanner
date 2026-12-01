@@ -6,7 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import type { Candidate, CandidateKind } from '../../engine/types';
-import { PLACE_SYMBOL } from './placeSymbols';
+import { PLACE_SYMBOL } from '../placeSymbols';
 
 const WINTER = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg';
 const SWITZERLAND: L.LatLngBoundsExpression = [

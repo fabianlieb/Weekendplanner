@@ -5,8 +5,8 @@ import { DAY_LABEL, DAY_SHORT } from '../../engine/texts';
 import { RiskBadge } from '../components';
 import { formatDuration } from '../format';
 import { navigate } from '../router';
-import { SportIcon } from '../icons';
-import { Thumb, usePlaceMedia } from '../media';
+import { PlaceThumb, usePlaceMedia } from '../media';
+import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 import { hasTrack } from '../../data/tracks';
 import { WeatherChips } from '../WeatherChips';
 import { durationText, suggestionTitle } from '../title';
@@ -35,7 +35,7 @@ export function SuggestionCard({
   /** false: not clickable (e.g. an alternative not yet stored). */
   linked?: boolean;
 }) {
-  const { candidate, image } = usePlaceMedia(s.candidateId);
+  const { candidate, image, loading } = usePlaceMedia(s.candidateId);
   const meta = [travelText(s)];
   if (s.photo) meta.push(`Foto ${s.photo.spotName} ${formatTime(s.photo.time)}`);
   if (s.priceChf !== undefined) meta.push(`CHF ${s.priceChf}`);
@@ -48,11 +48,13 @@ export function SuggestionCard({
       <span className="card-head">
         <span className="card-head-text">
           <span className="card-top">
-            <span className="card-title">{suggestionTitle(s)}</span>
+            <span className="card-title">
+              <PlaceSymbolIcon kind={ACTIVITY_KIND[s.activity]} size={28} label={s.activityLabel} />
+              <span className="card-title-text">{suggestionTitle(s)}</span>
+            </span>
             {badge && <RiskBadge {...(s.risk.color ? { color: s.risk.color } : {})} text={badge} />}
           </span>
           <span className="card-sub">
-            <SportIcon activity={s.activity} />
             {planB && <span className="tag planb">Plan B</span>}
             {[s.overnight ? (planB ? 'Sa–So' : 'Samstag–Sonntag') : planB ? DAY_SHORT[s.day] : DAY_LABEL[s.day], durationText(s), s.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ')}
             {!planB && s.isNew && <span className="accent"> · neu</span>}
@@ -60,7 +62,7 @@ export function SuggestionCard({
             {hasTrack(candidate) && <span className="tag gps">GPS-Track</span>}
           </span>
         </span>
-        <Thumb image={image} />
+        <PlaceThumb image={image} point={candidate?.summit} loading={loading} />
       </span>
       {s.weather && <WeatherChips w={s.weather} activity={s.activity} slot={s.slot} />}
       {s.snowQuality && (

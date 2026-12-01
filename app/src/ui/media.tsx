@@ -8,14 +8,14 @@ import type { Candidate, GeoPoint } from '../engine/types';
 import { useAsync } from './components';
 
 /** Candidate + picture (loaded lazily, cached). */
-export function usePlaceMedia(candidateId: string): { candidate?: Candidate; image?: PlaceImage } {
+export function usePlaceMedia(candidateId: string): { candidate?: Candidate; image?: PlaceImage; loading: boolean } {
   const db = getDb();
   const { data } = useAsync(async () => {
     const candidate = await getCandidate(db, candidateId);
     const image = candidate ? await placeImage(db, candidate) : undefined;
     return { ...(candidate ? { candidate } : {}), ...(image ? { image } : {}) };
   }, [candidateId]);
-  return data ?? {};
+  return data ? { ...data, loading: false } : { loading: true };
 }
 
 /** Route line of a place, running from its start (valley, or the hut for a tour from it). */
@@ -134,6 +134,56 @@ export function TrackMap({ track, summit, height = 190 }: { track: Track; summit
       </text>
     </svg>
   );
+}
+
+/** Winter national map (colour) for the map thumbnail. */
+const WINTER_TILE = (z: number, x: number, y: number) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/${z}/${x}/${y}.jpeg`;
+
+/** Square section of the winter map around a point, with a dot on it (when a place has no photo). */
+export function MapThumb({ point, size = 88, zoom = 12 }: { point: Pick<GeoPoint, 'lat' | 'lon'>; size?: number; zoom?: number }) {
+  // Tiles drawn at half size (sharp on retina): the section spans twice the pixels in world units.
+  const k = 0.5;
+  const [cx, cy] = worldPx(point.lat, point.lon, zoom);
+  const left = cx - size / 2 / k;
+  const top = cy - size / 2 / k;
+  const tiles: { x: number; y: number }[] = [];
+  for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size / k) / TILE); tx++)
+    for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + size / k) / TILE); ty++) tiles.push({ x: tx, y: ty });
+  return (
+    <svg className="thumb map-thumb" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Kartenausschnitt (swisstopo)">
+      {tiles.map((t) => (
+        <image
+          key={`${t.x}-${t.y}`}
+          href={WINTER_TILE(zoom, t.x, t.y)}
+          x={(t.x * TILE - left) * k}
+          y={(t.y * TILE - top) * k}
+          width={TILE * k + 0.5}
+          height={TILE * k + 0.5}
+          preserveAspectRatio="none"
+        />
+      ))}
+      <circle cx={size / 2} cy={size / 2} r="5" fill="var(--accent)" stroke="#FFFFFF" strokeWidth="2" />
+    </svg>
+  );
+}
+
+/** The place photo; without one (or offline) a map section of the destination, so every card has a picture. */
+export function PlaceThumb({
+  image,
+  point,
+  size = 88,
+  loading = false,
+}: {
+  image: PlaceImage | undefined;
+  point: Pick<GeoPoint, 'lat' | 'lon'> | undefined;
+  size?: number;
+  /** Still looking for a picture: an empty square keeps the card from jumping. */
+  loading?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (loading) return <span className="thumb thumb-wait" style={{ width: size, height: size }} aria-hidden="true" />;
+  if (image && !failed) return <img className="thumb" src={image.url} alt={image.title} width={size} height={size} loading="lazy" onError={() => setFailed(true)} />;
+  return point ? <MapThumb point={point} size={size} /> : null;
 }
 
 /** Larger picture with credits (detail plan). Nothing if there is no picture. */

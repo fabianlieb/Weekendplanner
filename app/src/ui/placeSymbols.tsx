@@ -1,6 +1,10 @@
-// Small sport symbols for the places map and its legend: a filled disc per kind with a pictogram.
+// Sport symbols: a filled disc per kind with a pictogram. Used on the places map, its legend and
+// in front of the titles of suggestions and the plan, so the sport is clear at a glance.
 // Paths in a 24×24 box, drawn as lines (canvas on the map, SVG in the legend).
-import type { CandidateKind } from '../../engine/types';
+import type { Activity, CandidateKind } from '../engine/types';
+
+/** The symbol of an activity (same as its kind of place). */
+export const ACTIVITY_KIND: Record<Activity, CandidateKind> = { ski: 'ski_resort', ski_tour: 'ski_tour', snowshoe: 'snowshoe_trail', photo: 'photo_spot' };
 
 export interface PlaceSymbol {
   /** Disc colour. */
@@ -23,10 +27,10 @@ export const PLACE_SYMBOL: Record<CandidateKind, PlaceSymbol> = {
 };
 
 /** Same symbol as an SVG, for the legend. */
-export function PlaceSymbolIcon({ kind, size = 18 }: { kind: CandidateKind; size?: number }) {
+export function PlaceSymbolIcon({ kind, size = 18, label }: { kind: CandidateKind; size?: number; label?: string }) {
   const s = PLACE_SYMBOL[kind];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="place-symbol" width={size} height={size} viewBox="0 0 24 24" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <circle cx="12" cy="12" r="11.5" fill={s.fill} stroke={kind === 'photo_spot' ? '#111111' : 'none'} strokeWidth="1" />
       <g transform="translate(12 12) scale(0.62) translate(-12 -12)">
         <path d={s.path} fill="none" stroke={s.ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
