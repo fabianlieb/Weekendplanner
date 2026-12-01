@@ -32,7 +32,13 @@ export interface ImageCacheRow {
 }
 
 const TTL_DAYS = 30;
-export const IMAGE_LOOKUP_VERSION = 2;
+/** Version 3: pictures in a size that is sharp on a phone (older ones were 320 px wide). */
+export const IMAGE_LOOKUP_VERSION = 3;
+/**
+ * Width of the pictures: the card picture is about 360 CSS px wide, on an iPhone 3× that is ~1080 device
+ * px. 960 is one of Wikimedia's standard thumbnail sizes (served from cache, fast).
+ */
+export const IMAGE_WIDTH = 960;
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const WIKIDATA = 'https://www.wikidata.org/w/api.php';
 const wikiApi = (lang: string) => `https://${lang}.wikipedia.org/w/api.php`;
@@ -128,7 +134,7 @@ interface FileInfo {
 /** Thumbnail, size, author and licence of Commons files. */
 async function fileInfos(fetchFn: Fetch, api: string, titles: readonly string[]): Promise<FileInfo[]> {
   if (!titles.length) return [];
-  const q = new URLSearchParams({ action: 'query', titles: titles.join('|'), prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '320', format: 'json', origin: '*' });
+  const q = new URLSearchParams({ action: 'query', titles: titles.join('|'), prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: String(IMAGE_WIDTH), format: 'json', origin: '*' });
   const j = (await getJson(fetchFn, `${api}?${q}`)) as {
     query?: {
       pages?: Record<
@@ -167,7 +173,7 @@ async function fromWikipedia(c: Pick<Candidate, 'name' | 'summit'>, lang: string
     ggslimit: '20',
     prop: 'pageimages',
     piprop: 'thumbnail|name',
-    pithumbsize: '320',
+    pithumbsize: String(IMAGE_WIDTH),
     format: 'json',
     origin: '*',
   });
@@ -304,10 +310,11 @@ function queued<T>(job: () => Promise<T>): Promise<T> {
 export async function placeImage(db: PlannerDB, c: Candidate, now: Date = new Date(), fetchFn?: Fetch): Promise<PlaceImage | undefined> {
   const hit = await db.imageCache.get(c.id);
   const fresh = hit && now.getTime() - Date.parse(hit.fetchedAt) < TTL_DAYS * 86400000;
-  // A «no picture» from the older, narrower lookup is checked again.
-  if (hit && fresh && (hit.image || hit.v === IMAGE_LOOKUP_VERSION)) return hit.image;
+  // Entries of an older lookup (narrower search, smaller pictures) are looked up again; offline they stay.
+  if (hit && fresh && hit.v === IMAGE_LOOKUP_VERSION) return hit.image;
   try {
-    const image = await queued(() => fetchPlaceImage(c, fetchFn));
+    // A new lookup that finds nothing (e.g. rate limit) keeps the picture found before.
+    const image = (await queued(() => fetchPlaceImage(c, fetchFn))) ?? hit?.image;
     await db.imageCache.put({ id: c.id, fetchedAt: now.toISOString(), v: IMAGE_LOOKUP_VERSION, ...(image ? { image } : {}) });
     return image;
   } catch {
