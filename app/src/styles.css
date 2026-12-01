@@ -1245,9 +1245,9 @@ img.thumb {
 }
 
 .catalog-map {
-  /* 4:3 – the legend stays in view below the map */
-  aspect-ratio: 4 / 3;
-  max-height: 46vh;
+  /* square; on short screens lower, so the legend stays in view below the map */
+  aspect-ratio: 1 / 1;
+  max-height: 58vh;
   min-height: 220px;
   border: 1px solid var(--ink);
   margin: 0 calc(-1 * var(--gutter));
