@@ -18,6 +18,66 @@ function trees(points: readonly [number, number, number][]): string {
   return points.map(([x, y, h]) => `M${x} ${y} l${h * 0.32} ${-h} l${h * 0.32} ${h} Z`).join(' ');
 }
 
+const INK = '#111111';
+const JACKET = '#D52B1E';
+const line = { fill: 'none', stroke: INK, strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+
+/** Snowshoe hiker walking right, feet at (x, y): poles, red jacket, snowshoes. */
+function SnowshoeHiker({ x, y }: { x: number; y: number }) {
+  return (
+    <g aria-hidden="true" transform={`translate(${x} ${y}) scale(1.25) translate(${-x} ${-y})`}>
+      <path d={`M${x - 1} ${y - 15} L${x - 7} ${y - 1} M${x - 1} ${y - 15} L${x + 6} ${y - 2}`} {...line} />
+      <path d={`M${x - 2} ${y - 27} L${x - 1} ${y - 15}`} {...line} stroke={JACKET} strokeWidth="5" />
+      <rect x={x - 8} y={y - 28} width="5" height="8" fill={INK} />
+      <circle cx={x - 1} cy={y - 32} r="3.4" fill={INK} />
+      <path d={`M${x - 1} ${y - 24} L${x + 6} ${y - 18} L${x + 10} ${y} M${x - 2} ${y - 24} L${x - 7} ${y - 17} L${x - 11} ${y}`} {...line} strokeWidth="1.6" />
+      <ellipse cx={x - 7} cy={y} rx="4.5" ry="1.6" fill={INK} />
+      <ellipse cx={x + 6} cy={y - 1} rx="4.5" ry="1.6" fill={INK} />
+    </g>
+  );
+}
+
+/** Ski tourer going up to the right on skins, feet at (x, y), skis along the slope. */
+function SkiTourer({ x, y }: { x: number; y: number }) {
+  return (
+    <g aria-hidden="true" transform={`translate(${x} ${y}) scale(1.25) translate(${-x} ${-y})`}>
+      <path d={`M${x - 14} ${y + 3} L${x + 14} ${y - 5}`} {...line} strokeWidth="2" />
+      <path d={`M${x} ${y - 15} L${x - 5} ${y - 1} M${x} ${y - 15} L${x + 5} ${y - 3}`} {...line} />
+      <path d={`M${x - 1} ${y - 27} L${x} ${y - 15}`} {...line} stroke={JACKET} strokeWidth="5" />
+      <rect x={x - 7} y={y - 28} width="5" height="9" fill={INK} />
+      <circle cx={x} cy={y - 32} r="3.4" fill={INK} />
+      <path d={`M${x} ${y - 24} L${x + 7} ${y - 19} L${x + 11} ${y - 4} M${x - 1} ${y - 24} L${x - 6} ${y - 17} L${x - 10} ${y + 1}`} {...line} strokeWidth="1.6" />
+    </g>
+  );
+}
+
+/** Skier downhill to the left, crouched, feet at (x, y). */
+function Skier({ x, y }: { x: number; y: number }) {
+  return (
+    <g aria-hidden="true" transform={`translate(${x} ${y}) scale(1.25) translate(${-x} ${-y})`}>
+      <path d={`M${x - 16} ${y + 3} L${x + 12} ${y - 3}`} {...line} strokeWidth="2" />
+      <path d={`M${x + 2} ${y - 13} L${x + 6} ${y - 6} L${x} ${y} M${x + 2} ${y - 13} L${x - 3} ${y - 6} L${x - 6} ${y - 1}`} {...line} />
+      <path d={`M${x - 3} ${y - 24} L${x + 2} ${y - 13}`} {...line} stroke={JACKET} strokeWidth="5" />
+      <circle cx={x - 5} cy={y - 28} r="3.4" fill={INK} />
+      <path d={`M${x - 2} ${y - 21} L${x - 10} ${y - 15} L${x - 18} ${y - 2}`} {...line} strokeWidth="1.6" />
+    </g>
+  );
+}
+
+/** Photographer behind a camera on a tripod, feet at (x, y), looking left. */
+function Photographer({ x, y }: { x: number; y: number }) {
+  return (
+    <g aria-hidden="true" transform={`translate(${x} ${y}) scale(1.25) translate(${-x} ${-y})`}>
+      <path d={`M${x - 14} ${y - 16} L${x - 19} ${y} M${x - 14} ${y - 16} L${x - 14} ${y} M${x - 14} ${y - 16} L${x - 9} ${y}`} {...line} strokeWidth="1.6" />
+      <rect x={x - 19} y={y - 22} width="10" height="7" fill={INK} />
+      <path d={`M${x} ${y - 15} L${x - 3} ${y} M${x} ${y - 15} L${x + 4} ${y}`} {...line} />
+      <path d={`M${x} ${y - 27} L${x} ${y - 15}`} {...line} stroke={JACKET} strokeWidth="5" />
+      <circle cx={x - 1} cy={y - 32} r="3.4" fill={INK} />
+      <path d={`M${x} ${y - 24} L${x - 9} ${y - 19}`} {...line} strokeWidth="1.6" />
+    </g>
+  );
+}
+
 export function PlaceIllustration({ activity, seed, overnight = false, evening = false }: { activity: Activity; seed: number; overnight?: boolean; evening?: boolean }) {
   const sky = activity === 'photo' && evening ? EVENING_SKY : SKIES[seed % SKIES.length]!;
   const dark = sky === '#1F3F78';
@@ -41,6 +101,7 @@ export function PlaceIllustration({ activity, seed, overnight = false, evening =
           <path d={`M${120 + dx} 128 L${190 + dx} ${222 - lift} L${262 + dx} 128 Z`} fill={ROCK} opacity="0.45" />
           <path d={`M0 172 L${W} 160 L${W} ${H} L0 ${H} Z`} fill={SNOW} />
           <path d={trees([[24, 172, 22], [42, 174, 16], [314, 162, 24], [330, 164, 16]])} fill={FOREST} />
+          <Photographer x={274} y={166} />
         </>
       ) : (
         <path d={ground} fill={SNOW} />
@@ -51,6 +112,7 @@ export function PlaceIllustration({ activity, seed, overnight = false, evening =
           {/* the ascent track, zigzag up the slope */}
           <path d={`M60 190 L120 170 L84 156 L150 142 L118 128 L${178 + dx / 2} 112`} fill="none" stroke={FOREST} strokeWidth="1.6" strokeDasharray="3 4" opacity="0.55" />
           <path d={trees([[30, 152, 18], [44, 154, 14], [300, 144, 20], [314, 146, 14]])} fill={FOREST} />
+          <SkiTourer x={130} y={146} />
         </>
       )}
 
@@ -71,6 +133,7 @@ export function PlaceIllustration({ activity, seed, overnight = false, evening =
             fill={FOREST}
           />
           <path d="M90 196 C120 176 150 172 190 160" fill="none" stroke={FOREST} strokeWidth="2" strokeDasharray="1 6" strokeLinecap="round" opacity="0.6" />
+          <SnowshoeHiker x={198} y={160} />
         </>
       )}
 
@@ -81,6 +144,7 @@ export function PlaceIllustration({ activity, seed, overnight = false, evening =
           <path d={`M40 176 L${300 + dx / 2} 96`} fill="none" stroke={FOREST} strokeWidth="1.4" />
           <path d={`M80 164 v18 M150 142 v18 M220 120 v18`} fill="none" stroke={FOREST} strokeWidth="2.4" />
           <path d={trees([[20, 160, 18], [320, 146, 20], [336, 148, 14]])} fill={FOREST} />
+          <Skier x={194} y={168} />
         </>
       )}
 
