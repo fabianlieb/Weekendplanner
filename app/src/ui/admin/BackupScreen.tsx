@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { backupFileName, exportData, importJson, type ImportMode, type ValidationResult } from '../../data/backup';
 import { getDb } from '../../data/db';
-import { Choice, Notice, PageHead, Section, showToast, useAsync } from '../components';
+import { Choice, PageHead, Section, showToast, useAsync } from '../components';
 import { navigate } from '../router';
 import { shareOrDownload } from '../files';
 import { SEED_CANDIDATES } from '../../data/seed';
@@ -46,8 +46,22 @@ export function BackupScreen() {
       <button type="button" className="back-link" onClick={() => navigate('profile', { page: 'prefs' })}>
         ‹ Präferenzen
       </button>
-      <PageHead overline="Profil" title="Backup & Import" />
-      <Notice>Deine Daten liegen nur auf diesem Gerät. Mach regelmässig ein Backup, z. B. nach jedem Wochenende.</Notice>
+      <PageHead
+        overline="Profil"
+        title="Backup & Import"
+        lead="Daten liegen nur auf diesem Gerät – regelmässig sichern."
+        help={
+          <ul>
+            <li>
+              <strong>Export:</strong> Profil, Liste, Risiko, Feedback und Pläne als Datei, z. B. nach jedem Wochenende.
+            </li>
+            <li>
+              <strong>Startliste:</strong> {SEED_CANDIDATES.length} Beispiele (Ski, Skitour, Schneeschuh, Fotospots); bestehende Einträge bleiben. Koordinaten und
+              Zeiten bitte prüfen.
+            </li>
+          </ul>
+        }
+      />
 
       <Section title="Export" aside={counts ? `${counts.candidates} Einträge · ${counts.feedback} Feedbacks` : undefined}>
         <button type="button" className="btn btn-dark" onClick={() => void doExport()}>
@@ -98,7 +112,7 @@ export function BackupScreen() {
       </Section>
 
       <Section title="Startliste">
-        <span className="small muted">{SEED_CANDIDATES.length} Beispiele (Ski, Skitour, Schneeschuh, Fotospots). Bestehende Einträge bleiben unverändert. Koordinaten und Zeiten bitte prüfen.</span>
+        <span className="small muted">{SEED_CANDIDATES.length} Beispielorte.</span>
         <button type="button" className="btn" onClick={() => void addSeed()}>
           Startliste hinzufügen
         </button>

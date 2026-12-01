@@ -56,7 +56,7 @@ export function TravelTable() {
       <button type="button" className="back-link" onClick={back}>
         ‹ Orte
       </button>
-      <PageHead overline="Liste" title="Anreisezeiten" lead="Minuten, einfache Fahrt mit dem Auto. Leer = automatisch: berechnete Fahrzeit, sonst Schätzung aus der Luftlinie (grau)." />
+      <PageHead overline="Liste" title="Anreisezeiten" lead="Minuten, einfache Fahrt mit dem Auto." help={<p>Leer = automatisch: berechnete Fahrzeit, sonst Schätzung aus der Luftlinie (grau).</p>} />
 
       {profile.startPoints.length === 0 ? (
         <Notice>Lege im Profil zuerst einen Startpunkt an.</Notice>

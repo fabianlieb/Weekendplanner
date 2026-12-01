@@ -80,7 +80,7 @@ export function LogbookScreen() {
             )}
             {regions.length > 0 && visitedAreas.length > 0 && (
               <span className="tiny muted">
-                Noch nicht besucht ({openAreas.length}): {openAreas.map(areaName).join(', ')}. Vorschläge aus neuen Regionen tragen das Zeichen «Neue Region».
+                Noch nicht besucht ({openAreas.length}): {openAreas.map(areaName).join(', ')}.
               </span>
             )}
           </Section>

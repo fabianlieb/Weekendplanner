@@ -5,13 +5,8 @@ import { ACTIVITY_NAME } from '../labels';
 import { navigate } from '../router';
 
 export function RadarList({ hits, hasFavorites }: { hits: RadarHit[] | undefined; hasFavorites: boolean }) {
-  if (!hasFavorites) {
-    return (
-      <span className="tiny muted">
-        Tipp: Markiere Orte in der Liste mit dem Stern – der Spot-Radar meldet dann hier, wann es sich dort lohnt.
-      </span>
-    );
-  }
+  // Without starred places there is nothing to show (the help on the weekend screen explains the star).
+  if (!hasFavorites) return null;
   return (
     <section className="section">
       <div className="section-title">
@@ -36,7 +31,6 @@ export function RadarList({ hits, hasFavorites }: { hits: RadarHit[] | undefined
           ))}
         </div>
       )}
-      <span className="tiny muted">Touren im Lawinengelände erscheinen hier nicht – ihr Risiko kennt die App erst mit dem Bulletin des Tages.</span>
     </section>
   );
 }

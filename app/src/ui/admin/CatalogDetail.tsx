@@ -48,7 +48,21 @@ export function CatalogDetail({ id }: { id: string }) {
   return (
     <>
       {back}
-      <PageHead overline={c.source ?? 'Katalog'} title={c.name} lead={catalogMeta(c, sp ? travelFor(c, sp).minutes : undefined)} />
+      <PageHead
+        overline={c.source ?? 'Katalog'}
+        title={c.name}
+        lead={catalogMeta(c, sp ? travelFor(c, sp).minutes : undefined)}
+        help={
+          <ul>
+            <li>
+              <strong>In eigene Liste übernehmen:</strong> dort ergänzt du Anreisezeiten, Parkplatz und Packliste; der Katalog-Eintrag fällt dann als Duplikat weg.
+            </li>
+            <li>
+              <strong>Route:</strong> Angaben ohne Gewähr, der effektive Verlauf hängt von den Verhältnissen ab.
+            </li>
+          </ul>
+        }
+      />
       {!c.active && <Notice tone="warn">Ausgeblendet – wird nicht vorgeschlagen.</Notice>}
 
       <Section title="Eckdaten">
@@ -97,10 +111,9 @@ export function CatalogDetail({ id }: { id: string }) {
         <button type="button" className="btn btn-dark" onClick={() => void copy()}>
           In eigene Liste übernehmen (bearbeiten)
         </button>
-        <span className="tiny muted">In der eigenen Liste kannst du Anreisezeiten, Parkplatz und Packliste ergänzen; der Katalog-Eintrag fällt dann als Duplikat weg.</span>
       </Section>
 
-      <span className="tiny muted">{CATALOG_ATTRIBUTION}. Routenangaben ohne Gewähr; der effektive Routenverlauf hängt von den Verhältnissen ab.</span>
+      <span className="tiny muted">{CATALOG_ATTRIBUTION} · ohne Gewähr</span>
     </>
   );
 }

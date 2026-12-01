@@ -105,7 +105,25 @@ export function ProfileScreen({ welcome }: { welcome: boolean }) {
   return (
     <>
       {!welcome && <BackToProfile />}
-      <PageHead overline="Profil" title="Über mich" lead={saved ? 'Gespeichert.' : 'Änderungen werden automatisch gespeichert.'} />
+      <PageHead
+        overline="Profil"
+        title="Über mich"
+        lead={saved ? 'Gespeichert.' : undefined}
+        help={
+          <ul>
+            <li>Änderungen werden automatisch gespeichert, nur auf diesem Gerät.</li>
+            <li>
+              <strong>Stufe:</strong> begrenzt, welche Risikofarben vorgeschlagen werden. Die Farbe berechnet die App aus SLF-Bulletin und Steilheit der Route (GRM).
+            </li>
+            <li>
+              <strong>Schwierigkeit:</strong> begrenzt die Routen aus dem Katalog (SAC-Skala L · WS · ZS · S; Schneeschuh leicht · mittel · schwer).
+            </li>
+            <li>
+              <strong>Startpunkte:</strong> Koordinaten als swisstopo-Link, LV95 oder WGS84. Auf dem Wochenende-Screen geht auch «Standort».
+            </li>
+          </ul>
+        }
+      />
       {welcome && <Notice>Willkommen. Sag der App, welche Sportarten du machst, was du hast und wo du startest. Alles bleibt auf diesem Gerät.</Notice>}
 
       <Section title="Sportarten und Niveau">
@@ -172,10 +190,6 @@ export function ProfileScreen({ welcome }: { welcome: boolean }) {
             </div>
           );
         })}
-        <span className="tiny muted">
-          Die Stufe begrenzt, welche Risikofarben vorgeschlagen werden. Die Farbe berechnet die App aus SLF-Bulletin und Steilheit der Route (GRM). Die
-          Schwierigkeit begrenzt die Routen aus dem Katalog (SAC-Skala L · WS · ZS · S; Schneeschuh leicht · mittel · schwer).
-        </span>
       </Section>
 
       <Section title="Material">
@@ -235,7 +249,6 @@ export function ProfileScreen({ welcome }: { welcome: boolean }) {
         <button type="button" className="btn" onClick={() => setD({ ...d, points: [...d.points, { id: newId('sp'), name: '', coords: '' }] })}>
           Startpunkt hinzufügen
         </button>
-        <span className="tiny muted">Koordinaten als swisstopo-Link, LV95 oder WGS84. Auf dem Wochenende-Screen kannst du auch «Standort» wählen.</span>
       </Section>
 
       {errors.length > 0 && (

@@ -126,7 +126,28 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const modeOf = (inp: WeekendInput): TravelMode =>
     inp.travelMode ?? profile.travelMode ?? profile.startPoints.find((s) => s.id === inp.startPointId)?.mode ?? 'car';
   const nothingPlanned = (!weekend.sat || input.budget.sat === 'free') && input.budget.sun === 'free';
-  const head = <PageHead overline={nextWeekend ? 'Nächstes Wochenende' : WEEKDAY[weekday(today)]} title="Dein Wochenende" />;
+  const help = (
+    <>
+      <p>Drei Vorschläge und ein Plan B fürs Wochenende, nach Wetter, Lawinenrisiko, Schnee, Licht und deinem Profil.</p>
+      <ul>
+        <li>
+          <strong>Aktualisieren:</strong> automatisch jeden Morgen und – ohne gewählten Plan – sobald ein Vorschlag vorbei ist. Am Sonntag ab Sonnenuntergang
+          kommt das nächste Wochenende.
+        </li>
+        <li>
+          <strong>Plan wählen:</strong> im Vorschlag. Danach prüfen Vorabend- und Morgen-Check, ob er noch hält.
+        </li>
+        <li>
+          <strong>Merkliste:</strong> Orte mit Stern (Liste) meldet der Spot-Radar, wenn es sich dort lohnt. Touren im Lawinengelände erscheinen dort nicht – ihr
+          Risiko kennt die App erst mit dem Bulletin des Tages.
+        </li>
+        <li>
+          <strong>Anpassen:</strong> Zeitbudget, Anreise, Tagesform und Startpunkt für dieses Wochenende.
+        </li>
+      </ul>
+    </>
+  );
+  const head = <PageHead overline={nextWeekend ? 'Nächstes Wochenende' : WEEKDAY[weekday(today)]} title="Dein Wochenende" help={help} />;
 
   if (candidates.length === 0) {
     return (
@@ -294,7 +315,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
 
       {nextWeekend && weekday(today) === 0 && (
         <span className="small muted">
-          Für dieses Wochenende geht heute nichts mehr. Das sind Vorschläge fürs nächste: {shortDate(plan.weekend)} und {shortDate(addDays(plan.weekend, 1))}
+          Heute geht nichts mehr – Vorschläge fürs nächste Wochenende, {shortDate(plan.weekend)} und {shortDate(addDays(plan.weekend, 1))}.
         </span>
       )}
       {plan && <SuggestionList plan={plan} />}
@@ -303,7 +324,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
 
       <div className="status-line">
         <span className="tiny muted grow">
-          {busy ? 'Aktualisiere mit aktuellem Wetter …' : plan ? `Stand ${formatClock(plan.createdAt)} · aktualisiert sich jeden Morgen und ohne gewählten Plan, sobald ein Vorschlag vorbei ist` : ''}
+          {busy ? 'Aktualisiere mit aktuellem Wetter …' : plan ? `Stand ${formatClock(plan.createdAt)}` : ''}
         </span>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void compute(input, profile)}>
           <RefreshIcon /> Aktualisieren

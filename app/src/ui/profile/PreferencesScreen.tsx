@@ -57,7 +57,25 @@ export function PreferencesScreen() {
   return (
     <>
       <BackToProfile />
-      <PageHead overline="Profil" title="Präferenzen" />
+      <PageHead
+        overline="Profil"
+        title="Präferenzen"
+        help={
+          <ul>
+            <li>
+              <strong>Anreise:</strong> Auto = Fahrzeiten über OSRM zum Parkplatz oder Start. ÖV = Fahrplan (transport.opendata.ch), keine Abfahrt vor 05:30, im
+              Detailplan die Verbindung hin und zurück. Für ein einzelnes Wochenende unter «Anpassen» änderbar.
+            </li>
+            <li>
+              <strong>Gelernt:</strong> aus «Plan wählen» (zählt doppelt) und deinen Bewertungen «passt» / «passt nicht». Ändert nur die Reihenfolge, nie die
+              Sicherheitsfilter. Pro Sportart höchstens ±{THRESHOLDS.learning.maxActivityPoints} Punkte, erst ab {THRESHOLDS.learning.minSignals} Signalen.
+            </li>
+            <li>
+              <strong>Daten:</strong> liegen nur auf diesem Gerät. Ein Backup speichert Profil, Liste, Bewertungen und Tourenbuch als Datei.
+            </li>
+          </ul>
+        }
+      />
 
       <Section title="Anreise">
         <Choice<TravelMode>
@@ -69,19 +87,9 @@ export function PreferencesScreen() {
           value={mode}
           onChange={(m) => void setMode(m)}
         />
-        <span className="small muted">
-          {mode === 'transit'
-            ? 'Fahrzeiten aus dem Fahrplan (transport.opendata.ch), keine Abfahrt vor 05:30; im Detailplan die Verbindung hin und zurück.'
-            : 'Fahrzeiten mit dem Auto (Routenberechnung OSRM) zum Parkplatz oder Start.'}{' '}
-          Unter «Anpassen» auf dem Wochenende-Screen lässt es sich für ein Wochenende ändern.
-        </span>
       </Section>
 
       <Section title="Was die App gelernt hat" aside={`${prefs.signals} Signale`}>
-        <span className="small muted">
-          Aus «Plan wählen» (zählt doppelt) und deinen Bewertungen «passt» / «passt nicht». Ändert nur die Reihenfolge der Vorschläge, nie die
-          Sicherheitsfilter. Pro Sportart höchstens ±{THRESHOLDS.learning.maxActivityPoints} Punkte, erst ab {THRESHOLDS.learning.minSignals} Signalen.
-        </span>
         {activities.length === 0 && places.length === 0 ? (
           <span className="small">Noch nichts gelernt.</span>
         ) : (
@@ -116,7 +124,7 @@ export function PreferencesScreen() {
       </Section>
 
       <Section title="Daten">
-        <span className="small muted">Alles liegt nur auf diesem Gerät. Ein Backup speichert Profil, Liste, Bewertungen und Tourenbuch als Datei.</span>
+        <span className="small muted">Nur auf diesem Gerät gespeichert.</span>
         <button type="button" className="btn" onClick={() => navigate('backup')}>
           Backup und Import
         </button>

@@ -6,8 +6,39 @@ import { ROUTING_ATTRIBUTION } from '../data/routing';
 import { SLF_URL, SNOW_ATTRIBUTION } from '../data/snow';
 import { BULLETIN_ATTRIBUTION } from '../data/slf';
 import { LINKS, RISK_COLOR_SHORT } from './labels';
+import { InfoIcon } from './icons';
 
-export function PageHead({ overline, title, lead, icon, action }: { overline?: string; title: string; lead?: ReactNode; icon?: ReactNode; action?: ReactNode }) {
+/**
+ * Page title. `help`: explanations stay out of the page and open behind an «i» button next to the
+ * title (keeps the screens clean). `action`: a button on the right (e.g. «+»).
+ */
+export function PageHead({
+  overline,
+  title,
+  lead,
+  icon,
+  action,
+  help,
+}: {
+  overline?: string;
+  title: string;
+  lead?: ReactNode;
+  icon?: ReactNode;
+  action?: ReactNode;
+  help?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const buttons =
+    help || action ? (
+      <div className="head-actions">
+        {help && (
+          <button type="button" className={`btn btn-icon head-action${open ? ' on' : ''}`} aria-label="Hilfe" aria-expanded={open} title="Hilfe" onClick={() => setOpen(!open)}>
+            <InfoIcon />
+          </button>
+        )}
+        {action}
+      </div>
+    ) : null;
   return (
     <header className="page-head">
       {overline && (
@@ -16,15 +47,16 @@ export function PageHead({ overline, title, lead, icon, action }: { overline?: s
           {overline}
         </span>
       )}
-      {action ? (
+      {buttons ? (
         <div className="head-row">
           <h1>{title}</h1>
-          {action}
+          {buttons}
         </div>
       ) : (
         <h1>{title}</h1>
       )}
       {lead && <span className="lead">{lead}</span>}
+      {open && help && <div className="help-panel small">{help}</div>}
     </header>
   );
 }

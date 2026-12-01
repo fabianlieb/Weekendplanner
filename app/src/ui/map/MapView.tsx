@@ -134,10 +134,26 @@ export function MapView() {
   const empty = data && !data.plan;
   return (
     <>
-      <PageHead overline="Karte" title="Dieses Wochenende" lead="1–3 Vorschläge, B = Plan B, Kreis = Merkort, Quadrat = Startpunkt. Ebenen oben rechts: Skirouten, Wildruhezonen." />
-      {empty && <span className="small muted">Noch keine Vorschläge – sie erscheinen hier nach dem Berechnen.</span>}
+      <PageHead
+        overline="Karte"
+        title="Dieses Wochenende"
+        help={
+          <>
+            <ul>
+              <li>
+                <strong>1–3:</strong> Vorschläge, <strong>B:</strong> Plan B, <strong>Kreis:</strong> Merkort, <strong>Quadrat:</strong> Startpunkt.
+              </li>
+              <li>
+                <strong>Ebenen</strong> (oben rechts): Skirouten, Schneeschuhrouten, Wildruhezonen, Jagdbanngebiete.
+              </li>
+            </ul>
+            <p>Wildruhezonen und Schutzgebiete vor Ort beachten. Die Karte braucht Internet.</p>
+          </>
+        }
+      />
+      {empty && <span className="small muted">Noch keine Vorschläge.</span>}
       <div ref={box} className="map-view" role="region" aria-label="Karte der Vorschläge" />
-      <span className="tiny muted">Karte: © swisstopo (Winterkarte, Routen), BAFU (Wildruhezonen, Jagdbanngebiete). Wildruhezonen und Schutzgebiete vor Ort beachten. Braucht Internet.</span>
+      <span className="tiny muted">Karte © swisstopo · Wildruhezonen BAFU</span>
     </>
   );
 }

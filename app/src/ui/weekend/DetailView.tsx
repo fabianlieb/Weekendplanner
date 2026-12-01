@@ -85,6 +85,20 @@ export function DetailView({ id }: { id: string | undefined }) {
         overline={[isPlanB ? 'Plan B' : undefined, planDays(s), durationText(s)].filter(Boolean).join(' · ')}
         title={suggestionTitle(s)}
         {...(s.region ? { lead: s.region } : {})}
+        help={
+          <ul>
+            <li>
+              <strong>Stündliches Wetter:</strong> {s.activity === 'photo' ? 'am Fotostandort' : 'oben, während der Aktivität'}; Böen in km/h, Sonne in Minuten pro
+              Stunde.
+            </li>
+            <li>
+              <strong>Packliste:</strong> eigene Ergänzungen pro Ort im Editor der Liste («Zusätzlich mitnehmen»).
+            </li>
+            <li>
+              <strong>Route:</strong> Angaben ohne Gewähr, der Verlauf hängt von den Verhältnissen ab.
+            </li>
+          </ul>
+        }
       />
 
       <PlacePicture candidateId={s.candidateId} />
@@ -149,8 +163,8 @@ export function DetailView({ id }: { id: string | undefined }) {
             </tbody>
           </table>
           <span className="tiny muted">
-            {s.activity === 'photo' ? 'Am Fotostandort' : 'Oben, während der Aktivität'}. Böen in km/h, Sonne in Minuten pro Stunde. {s.weather.model}
-            {plan.weather?.fetchedAt ? `, Stand ${formatClock(plan.weather.fetchedAt)}` : ''}. Weather data by Open-Meteo.com.
+            {s.weather.model}
+            {plan.weather?.fetchedAt ? ` · Stand ${formatClock(plan.weather.fetchedAt)}` : ''} · Weather data by Open-Meteo.com
           </span>
         </details>
       )}
@@ -170,7 +184,6 @@ export function DetailView({ id }: { id: string | undefined }) {
             </label>
           ))}
         </div>
-        <span className="tiny muted">Eigene Ergänzungen pro Ort im Editor der Liste («Zusätzlich mitnehmen»).</span>
       </details>
 
       {s.activity === 'ski_tour' && <TourReport s={s} candidate={candidate} weekend={plan.weekend} checked={plan.startChecks?.[s.id] ?? []} onChange={reload} />}
@@ -213,7 +226,7 @@ export function DetailView({ id }: { id: string | undefined }) {
           Notfall: Rega 1414 · Position
         </button>
         {candidate?.source && candidate.kind !== 'ski_resort' && (
-          <span className="tiny muted">Aus dem Katalog: {CATALOG_ATTRIBUTION}. Routenangaben ohne Gewähr, Verlauf hängt von den Verhältnissen ab.</span>
+          <span className="tiny muted">Route aus dem Katalog ({CATALOG_ATTRIBUTION}), ohne Gewähr.</span>
         )}
       </Section>
 
