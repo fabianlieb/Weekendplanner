@@ -9,14 +9,15 @@ import { planDays } from '../format';
 import { googleMapsUrl, navigationTarget } from '../geo';
 import { NavigateIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
-import { PlaceThumb, usePlaceMedia } from '../media';
+import { CardPicture, usePlaceMedia } from '../media';
+import { cardDay, cardKind, cardStats, cardTitle, seedOf } from '../cardFacts';
+import { StatRow } from './SuggestionCard';
 import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 import { ShareButton, useShareLink } from './ShareButton';
 import { tourReportText, whatsappUrl } from '../tourReport';
 import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
 import { MiniIcon } from '../miniIcons';
-import { durationText, suggestionTitle } from '../title';
 import { completePlan, unchoosePlan } from '../../data/repositories';
 import { isHutCheckTime } from '../../data/planner';
 import { LightLine } from './LightLine';
@@ -77,21 +78,35 @@ export function PlanCard({
 
   return (
     <section className="plan-card" aria-label="Dein Plan">
-      <div className="card-top">
-        <span className="overline">{isToday ? 'Heute' : isTomorrow ? 'Morgen' : 'Dein Plan'} · {planDays(chosen)}</span>
-        {chosen.risk.applies && <RiskBadge {...(chosen.risk.color ? { color: chosen.risk.color } : {})} {...(badge ? { text: badge } : {})} />}
-      </div>
-      <button type="button" className="plan-title card-head" onClick={() => navigate('detail', { id: chosen.id })}>
-        <span className="card-head-text">
-          <span className="card-title">
-            <PlaceSymbolIcon kind={ACTIVITY_KIND[chosen.activity]} size={32} label={chosen.activityLabel} />
-            <span className="card-title-text">{suggestionTitle(chosen)}</span>
-          </span>
-          <span className="card-sub">
-            {[durationText(chosen), chosen.photo ? 'mit Fotostopp' : undefined].filter(Boolean).join(' · ') || chosen.activityLabel}
+      <button type="button" className="plan-title" onClick={() => navigate('detail', { id: chosen.id })} aria-label={`Dein Plan: ${chosen.candidateName}. Plan öffnen`}>
+        <CardPicture
+          image={image}
+          loading={loading}
+          activity={chosen.activity}
+          seed={seedOf(chosen.candidateId)}
+          overnight={!!chosen.overnight}
+          evening={chosen.slot === 'evening'}
+          className="card-hero plan-hero"
+        >
+          <span className="hero-chip hero-day">{isToday ? 'HEUTE' : isTomorrow ? 'MORGEN' : cardDay(chosen)}</span>
+          {chosen.risk.applies && (
+            <span className="hero-chip hero-risk">
+              <RiskBadge {...(chosen.risk.color ? { color: chosen.risk.color } : {})} {...(badge ? { text: badge } : {})} />
+            </span>
+          )}
+        </CardPicture>
+        <span className="overline">Dein Plan · {planDays(chosen)}</span>
+        <span className="card-title">
+          <PlaceSymbolIcon kind={ACTIVITY_KIND[chosen.activity]} size={32} label={chosen.activityLabel} />
+          <span className="card-title-text">
+            <span className="card-name">{cardTitle(chosen).title}</span>
+            <span className="card-kind">
+              {cardKind(chosen, candidate ?? place)}
+              {chosen.photo ? ' · mit Fotostopp' : ''}
+            </span>
           </span>
         </span>
-        <PlaceThumb image={image} point={(candidate ?? place)?.summit} size={96} loading={loading} />
+        <StatRow stats={cardStats(chosen, candidate ?? place)} />
       </button>
       {chosen.weather && <WeatherChips w={chosen.weather} activity={chosen.activity} slot={chosen.slot} />}
       {departure && back && (

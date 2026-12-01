@@ -30,8 +30,13 @@ export function SuggestionList({ plan }: { plan: WeekendPlan }) {
         {list.map((s) => (
           <SuggestionCard key={s.id} s={s} />
         ))}
-        {planB && <SuggestionCard s={planB} planB {...(plan.suggestions[0] ? { replaces: plan.suggestions[0] } : {})} />}
       </div>
+      {planB && (
+        <>
+          <h2 className="list-head">Plan B</h2>
+          <SuggestionCard s={planB} planB {...(plan.suggestions[0] ? { replaces: plan.suggestions[0] } : {})} />
+        </>
+      )}
 
       {plan.suggestions.length > 0 && summary && <span className="tiny muted">Nicht vorgeschlagen: {summary}.</span>}
     </>

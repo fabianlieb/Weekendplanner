@@ -1,10 +1,11 @@
 // Place picture and route track for the UI. Everything is optional: no data → nothing is rendered.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { PlaceIllustration } from './illustration';
 import { getCandidate } from '../data/catalog';
 import { getDb } from '../data/db';
 import { placeImage, type PlaceImage } from '../data/placeImages';
 import { hasTrack, loadTrack, orientTrack, type Track } from '../data/tracks';
-import type { Candidate, GeoPoint } from '../engine/types';
+import type { Activity, Candidate, GeoPoint } from '../engine/types';
 import { useAsync } from './components';
 
 /** Candidate + picture (loaded lazily, cached). */
@@ -26,13 +27,6 @@ export function useTrack(candidate: Candidate | undefined): Track | undefined {
     return track && candidate && !candidate.gpx ? orientTrack(track, candidate.valley) : track;
   }, [candidate?.id]);
   return data;
-}
-
-/** Small square picture; disappears if it cannot be loaded (e.g. offline). */
-export function Thumb({ image, size = 64 }: { image: PlaceImage | undefined; size?: number }) {
-  const [failed, setFailed] = useState(false);
-  if (!image || failed) return null;
-  return <img className="thumb" src={image.url} alt={image.title} width={size} height={size} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 export function ImageCredit({ image }: { image: PlaceImage }) {
@@ -136,54 +130,40 @@ export function TrackMap({ track, summit, height = 190 }: { track: Track; summit
   );
 }
 
-/** Winter national map (colour) for the map thumbnail. */
-const WINTER_TILE = (z: number, x: number, y: number) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/${z}/${x}/${y}.jpeg`;
-
-/** Square section of the winter map around a point, with a dot on it (when a place has no photo). */
-export function MapThumb({ point, size = 88, zoom = 12 }: { point: Pick<GeoPoint, 'lat' | 'lon'>; size?: number; zoom?: number }) {
-  // Tiles drawn at half size (sharp on retina): the section spans twice the pixels in world units.
-  const k = 0.5;
-  const [cx, cy] = worldPx(point.lat, point.lon, zoom);
-  const left = cx - size / 2 / k;
-  const top = cy - size / 2 / k;
-  const tiles: { x: number; y: number }[] = [];
-  for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size / k) / TILE); tx++)
-    for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + size / k) / TILE); ty++) tiles.push({ x: tx, y: ty });
-  return (
-    <svg className="thumb map-thumb" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Kartenausschnitt (swisstopo)">
-      {tiles.map((t) => (
-        <image
-          key={`${t.x}-${t.y}`}
-          href={WINTER_TILE(zoom, t.x, t.y)}
-          x={(t.x * TILE - left) * k}
-          y={(t.y * TILE - top) * k}
-          width={TILE * k + 0.5}
-          height={TILE * k + 0.5}
-          preserveAspectRatio="none"
-        />
-      ))}
-      <circle cx={size / 2} cy={size / 2} r="5" fill="var(--accent)" stroke="#FFFFFF" strokeWidth="2" />
-    </svg>
-  );
-}
-
-/** The place photo; without one (or offline) a map section of the destination, so every card has a picture. */
-export function PlaceThumb({
+/**
+ * The wide picture on top of a card: the place photo, or – without one, or offline – a drawn scene of
+ * the sport. While the photo is looked up the frame stays empty (no jump). Children: labels on it.
+ */
+export function CardPicture({
   image,
-  point,
-  size = 88,
-  loading = false,
+  loading,
+  activity,
+  seed,
+  overnight = false,
+  evening = false,
+  className = 'card-hero',
+  children,
 }: {
   image: PlaceImage | undefined;
-  point: Pick<GeoPoint, 'lat' | 'lon'> | undefined;
-  size?: number;
-  /** Still looking for a picture: an empty square keeps the card from jumping. */
-  loading?: boolean;
+  loading: boolean;
+  activity: Activity;
+  seed: number;
+  overnight?: boolean;
+  evening?: boolean;
+  className?: string;
+  children?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
-  if (loading) return <span className="thumb thumb-wait" style={{ width: size, height: size }} aria-hidden="true" />;
-  if (image && !failed) return <img className="thumb" src={image.url} alt={image.title} width={size} height={size} loading="lazy" onError={() => setFailed(true)} />;
-  return point ? <MapThumb point={point} size={size} /> : null;
+  return (
+    <span className={className}>
+      {loading ? null : image && !failed ? (
+        <img src={image.url} alt={image.title} loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        <PlaceIllustration activity={activity} seed={seed} overnight={overnight} evening={evening} />
+      )}
+      {children}
+    </span>
+  );
 }
 
 /** Larger picture with credits (detail plan). Nothing if there is no picture. */

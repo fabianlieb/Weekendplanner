@@ -1152,6 +1152,190 @@ span.list-main {
   gap: 12px;
 }
 
+/* --- Suggestion cards, variant «Bild oben» ----------------------------------- */
+.card.suggestion {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.card-hero {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 11 / 6;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.card-hero > img,
+.card-hero > svg,
+.row-picture > img,
+.row-picture > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-chip {
+  position: absolute;
+  top: 10px;
+}
+
+.hero-day {
+  left: 10px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 8px;
+}
+
+.hero-risk {
+  right: 10px;
+}
+
+.hero-risk .tag {
+  background: #ffffff;
+  color: #111111;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.card-title-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.card-name {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.card-kind {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.kf-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-top: 1px solid var(--hair);
+  padding-top: 10px;
+}
+
+.kf {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kf-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kf-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-body .weather-chips {
+  font-size: 14px;
+}
+
+.card-text.muted {
+  color: var(--muted);
+}
+
+/* Plan B: one compact row */
+.card.suggestion-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+}
+
+.card.suggestion-row.planb {
+  border-style: dashed;
+}
+
+.row-picture {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  overflow: hidden;
+  background: var(--soft);
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.row-facts {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.row-note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.row-arrow {
+  font-size: 22px;
+  color: var(--muted);
+}
+
+/* «Dein Plan»: the picture runs to the card's edges */
+.plan-title {
+  gap: 10px;
+  width: 100%;
+}
+
+.plan-hero {
+  margin: -14px -14px 2px;
+  width: calc(100% + 28px);
+}
+
 .thumb-wait {
   display: block;
   background: var(--soft);
