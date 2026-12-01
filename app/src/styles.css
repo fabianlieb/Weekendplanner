@@ -1189,14 +1189,48 @@ img.thumb {
   gap: 12px;
 }
 
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .head-action {
   height: var(--touch);
   border: 1px solid var(--ink);
 }
 
+.head-action.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.help-panel {
+  border-left: 3px solid var(--ink);
+  padding: 2px 0 2px 14px;
+}
+
+.help-panel p,
+.help-panel ul {
+  margin: 0 0 8px;
+}
+
+.help-panel ul {
+  padding-left: 18px;
+}
+
+.help-panel li + li {
+  margin-top: 4px;
+}
+
+.list-count {
+  margin-top: 4px;
+}
+
 .catalog-map {
-  height: min(56vh, 420px);
-  min-height: 280px;
+  /* 4:3 – the legend stays in view below the map */
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+  min-height: 220px;
   border: 1px solid var(--ink);
   margin: 0 calc(-1 * var(--gutter));
   z-index: 0;

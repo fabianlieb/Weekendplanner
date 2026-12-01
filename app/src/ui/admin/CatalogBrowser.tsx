@@ -2,7 +2,7 @@
 // the own entries, on a map and as a list. Search and filter apply to both. Star, hide.
 // The list is sorted by estimated travel time from the first start point.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { CATALOG_ATTRIBUTION, getCatalog, setCatalogState } from '../../data/catalog';
+import { getCatalog, setCatalogState } from '../../data/catalog';
 import { getDb } from '../../data/db';
 import { getProfile, listCandidates, setFavorite } from '../../data/repositories';
 import { travelFor } from '../../engine/travel';
@@ -99,7 +99,7 @@ export function CatalogBrowser() {
       <Suspense fallback={<div className="catalog-map" aria-hidden="true" />}>
         <CatalogMap rows={rows} fitKey={`${q.trim().toLowerCase()}|${kind}|${showHidden}`} onOpen={open} />
       </Suspense>
-      <div className="map-legend tiny muted">
+      <div className="map-legend tiny muted" aria-label="Legende">
         {KIND_ORDER.map((k) => (
           <span key={k}>
             <PlaceSymbolIcon kind={k} size={16} />
@@ -111,9 +111,8 @@ export function CatalogBrowser() {
           gemerkt
         </span>
       </div>
-      <span className="tiny muted">
-        {rows.length} {showHidden ? 'ausgeblendete' : ''} Orte · sortiert nach geschätzter Anreise ab {data.profile.startPoints[0]?.name ?? 'Startpunkt'}. Die App wählt daraus automatisch –
-        hier kannst du Orte merken, als gemacht markieren oder ausblenden.
+      <span className="tiny muted list-count">
+        {rows.length.toLocaleString('de-CH')} {showHidden ? 'ausgeblendete ' : ''}Orte · nach Anreise{data.profile.startPoints[0] ? ` ab ${data.profile.startPoints[0].name}` : ''}
       </span>
       <div className="list">
         {rows.slice(0, limit).map(({ c, own, meta }) => (
@@ -150,7 +149,6 @@ export function CatalogBrowser() {
           Anreisezeiten eigener Orte ›
         </button>
       )}
-      <span className="tiny muted">{CATALOG_ATTRIBUTION}. Routenangaben ohne Gewähr – sorgfältige Tourenplanung, SAC-Tourenportal.</span>
     </div>
   );
 }
