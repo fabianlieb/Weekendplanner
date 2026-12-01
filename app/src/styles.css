@@ -1223,10 +1223,6 @@ img.thumb {
   border: 1px solid var(--bg);
   box-shadow: 0 0 0 1px var(--hair);
 }
-.dot-tour { background: #d52b1e; }
-.dot-snowshoe { background: #111111; }
-.dot-resort { background: #5e5e5e; }
-.dot-photo { background: #ffffff; border-color: #111111; box-shadow: none; }
 .dot-star { background: var(--bg); border: 2px solid #d52b1e; box-shadow: none; }
 
 .own-tag {

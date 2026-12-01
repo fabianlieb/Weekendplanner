@@ -13,10 +13,9 @@ import { StarIcon } from '../icons';
 import { KIND_LABEL, KIND_ORDER, KIND_PLURAL } from '../labels';
 import { navigate } from '../router';
 import type { MapRow } from './CatalogMap';
+import { PlaceSymbolIcon } from './placeSymbols';
 
 const CatalogMap = lazy(() => import('./CatalogMap').then((m) => ({ default: m.CatalogMap })));
-/** Legend colours (same as KIND_DOT in CatalogMap, which is code split with Leaflet). */
-const LEGEND: Record<CandidateKind, string> = { ski_tour: 'dot-tour', snowshoe_trail: 'dot-snowshoe', ski_resort: 'dot-resort', photo_spot: 'dot-photo' };
 
 type KindFilter = 'all' | CandidateKind;
 const PAGE = 40;
@@ -103,7 +102,7 @@ export function CatalogBrowser() {
       <div className="map-legend tiny muted">
         {KIND_ORDER.map((k) => (
           <span key={k}>
-            <i className={`dot ${LEGEND[k]}`} aria-hidden="true" />
+            <PlaceSymbolIcon kind={k} size={16} />
             {KIND_PLURAL[k]}
           </span>
         ))}

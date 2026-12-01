@@ -1,11 +1,12 @@
 // Map of all places in the list (catalogue + own), filtered like the list below it.
-// Leaflet is loaded only with this view (code split). ~3800 points: drawn on one canvas.
-// A tap picks the places within a finger's reach (the dots are too small to hit exactly)
+// Leaflet is loaded only with this view (code split). ~3800 points: sport symbols drawn on one canvas.
+// A tap picks the places within a finger's reach (the symbols are too small to hit exactly)
 // and lists it (and others right there) as large buttons to their pages.
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import type { Candidate, CandidateKind } from '../../engine/types';
+import { PLACE_SYMBOL } from './placeSymbols';
 
 const WINTER = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg';
 const SWITZERLAND: L.LatLngBoundsExpression = [
@@ -17,23 +18,69 @@ const TAP_RADIUS_PX = 24;
 /** The map section survives going to a place and back (per browser tab). */
 const VIEW_KEY = 'places-map-view';
 
-/** Dot colours per kind (Swiss Style palette); photo spots are white with a dark ring. */
-export const KIND_DOT: Record<CandidateKind, { fill: string; stroke: string }> = {
-  ski_tour: { fill: '#D52B1E', stroke: '#FFFFFF' },
-  snowshoe_trail: { fill: '#111111', stroke: '#FFFFFF' },
-  ski_resort: { fill: '#5E5E5E', stroke: '#FFFFFF' },
-  photo_spot: { fill: '#FFFFFF', stroke: '#111111' },
+/** Disc radius of a place symbol; starred and own places are larger. */
+const SYMBOL_RADIUS = 6.5;
+const SYMBOL_RADIUS_BIG = 8.5;
+
+interface SymbolLayer {
+  _point: L.Point;
+  _radius: number;
+  _empty(): boolean;
+  options: { kind: CandidateKind; ring?: string; ringWeight?: number };
+}
+
+const pictograms = new Map<CandidateKind, Path2D>();
+const pictogram = (kind: CandidateKind): Path2D => {
+  let p = pictograms.get(kind);
+  if (!p) pictograms.set(kind, (p = new Path2D(PLACE_SYMBOL[kind].path)));
+  return p;
 };
 
 /**
- * Canvas renderer that skips a redraw once the map is gone. Leaflet can leave a scheduled redraw
- * behind (a direct redraw clears its handle), which then fails after leaving the page.
+ * Canvas renderer for the place symbols (a disc with a pictogram, see placeSymbols). It also skips
+ * a redraw once the map is gone: Leaflet can leave a scheduled redraw behind (a direct redraw
+ * clears its handle), which then fails after leaving the page.
  */
-const SafeCanvas: new (options?: L.RendererOptions) => L.Canvas = L.Canvas.extend({
+const SymbolCanvas: new (options?: L.RendererOptions) => L.Canvas = L.Canvas.extend({
   _redraw(this: { _ctx?: CanvasRenderingContext2D }) {
     if (this._ctx) (L.Canvas.prototype as unknown as { _redraw: () => void })._redraw.call(this);
   },
+  _updateSymbol(this: { _drawing?: boolean; _ctx?: CanvasRenderingContext2D }, layer: SymbolLayer) {
+    const ctx = this._ctx;
+    if (!this._drawing || !ctx || layer._empty()) return;
+    const { x, y } = layer._point;
+    const r = layer._radius;
+    const { kind, ring, ringWeight } = layer.options;
+    const sym = PLACE_SYMBOL[kind];
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = sym.fill;
+    ctx.fill();
+    ctx.lineWidth = ringWeight ?? 1;
+    ctx.strokeStyle = ring ?? (kind === 'photo_spot' ? '#111111' : '#FFFFFF');
+    ctx.stroke();
+    // Pictogram (24×24 box) over about two thirds of the disc.
+    const k = (r * 1.3) / 24;
+    ctx.translate(x - 12 * k, y - 12 * k);
+    ctx.scale(k, k);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = sym.ink;
+    ctx.stroke(pictogram(kind));
+    ctx.restore();
+  },
 });
+
+/** A circle marker drawn as a place symbol. */
+const SymbolMarker = L.CircleMarker.extend({
+  _updatePath(this: { _renderer: { _updateSymbol(l: unknown): void } }) {
+    this._renderer._updateSymbol(this);
+  },
+}) as unknown as new (latlng: L.LatLngExpression, options: L.CircleMarkerOptions & SymbolLayer['options']) => L.CircleMarker;
 
 export interface MapRow {
   c: Candidate;
@@ -111,7 +158,7 @@ export function CatalogMap({ rows, fitKey, onOpen }: { rows: readonly MapRow[]; 
 
   useEffect(() => {
     if (!box.current) return;
-    const m = L.map(box.current, { preferCanvas: true, renderer: new SafeCanvas({ padding: 0.3 }), zoomControl: true, attributionControl: true, maxBounds: [[45.2, 5.2], [48.3, 11.2]] });
+    const m = L.map(box.current, { preferCanvas: true, renderer: new SymbolCanvas({ padding: 0.3 }), zoomControl: true, attributionControl: true, maxBounds: [[45.2, 5.2], [48.3, 11.2]] });
     m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>');
     L.tileLayer(WINTER, { maxZoom: 18, minZoom: 7, attribution: '© swisstopo' }).addTo(m);
     // Back from a place: the same section as before (if the filter is the same).
@@ -166,15 +213,12 @@ export function CatalogMap({ rows, fitKey, onOpen }: { rows: readonly MapRow[]; 
     const ordered = [...rows].sort((a, b) => Number(!!a.c.favorite || a.own) - Number(!!b.c.favorite || b.own));
     for (const row of ordered) {
       const { c } = row;
-      const dot = KIND_DOT[c.kind];
       const big = !!c.favorite || row.own;
-      L.circleMarker([c.summit.lat, c.summit.lon], {
+      new SymbolMarker([c.summit.lat, c.summit.lon], {
         interactive: false,
-        radius: big ? 7 : 4,
-        color: c.favorite ? '#D52B1E' : dot.stroke,
-        weight: big ? 2.5 : 1,
-        fillColor: dot.fill,
-        fillOpacity: 1,
+        kind: c.kind,
+        radius: big ? SYMBOL_RADIUS_BIG : SYMBOL_RADIUS,
+        ...(c.favorite ? { ring: '#D52B1E', ringWeight: 2.5 } : row.own ? { ring: '#111111', ringWeight: 2.5 } : {}),
       }).addTo(g);
     }
   }, [rows, fitKey]);
