@@ -1293,6 +1293,45 @@ img.thumb {
   margin-top: 6px;
 }
 
+/* Places map: each place in the popup is one tap target to its page. */
+.map-popup-list {
+  gap: 0;
+}
+
+button.map-popup-link {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  background: none;
+  padding: 8px 2px;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: var(--touch);
+  max-width: 240px;
+}
+
+button.map-popup-link:first-child {
+  border-top: 0;
+}
+
+.map-popup-more {
+  padding-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.map-popup-go {
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 /* Leaflet controls: touch size */
 .leaflet-touch .leaflet-bar a,
 .leaflet-control-layers-toggle {

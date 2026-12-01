@@ -1,7 +1,7 @@
 // Browse all places: the catalogue (swisstopo/SAC routes, ASTRA trails, ski areas, photo spots) and
 // the own entries, on a map and as a list. Search and filter apply to both. Star, hide.
 // The list is sorted by estimated travel time from the first start point.
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { CATALOG_ATTRIBUTION, getCatalog, setCatalogState } from '../../data/catalog';
 import { getDb } from '../../data/db';
 import { getProfile, listCandidates, setFavorite } from '../../data/repositories';
@@ -20,6 +20,17 @@ const LEGEND: Record<CandidateKind, string> = { ski_tour: 'dot-tour', snowshoe_t
 
 type KindFilter = 'all' | CandidateKind;
 const PAGE = 40;
+/** Search and filter survive going to a place and back (per browser tab). */
+const FILTER_KEY = 'places-filter';
+
+function readFilter(): { q: string; kind: KindFilter } {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(FILTER_KEY) ?? 'null') as { q?: string; kind?: KindFilter } | null;
+    return { q: v?.q ?? '', kind: v?.kind ?? 'all' };
+  } catch {
+    return { q: '', kind: 'all' };
+  }
+}
 
 export function catalogMeta(c: Candidate, travel?: number): string {
   const parts: string[] = [c.overnight ? `${KIND_LABEL[c.kind]} mit Übernachtung` : KIND_LABEL[c.kind]];
@@ -35,8 +46,15 @@ export function catalogMeta(c: Candidate, travel?: number): string {
 export function CatalogBrowser() {
   const db = getDb();
   const { data, reload } = useAsync(async () => ({ catalog: await getCatalog(db), own: await listCandidates(db), profile: await getProfile(db) }), []);
-  const [q, setQ] = useState('');
-  const [kind, setKind] = useState<KindFilter>('all');
+  const [q, setQ] = useState(() => readFilter().q);
+  const [kind, setKind] = useState<KindFilter>(() => readFilter().kind);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(FILTER_KEY, JSON.stringify({ q, kind }));
+    } catch {
+      // private mode: the filter starts empty next time
+    }
+  }, [q, kind]);
   const [showHidden, setShowHidden] = useState(false);
   const [limit, setLimit] = useState(PAGE);
 
@@ -80,7 +98,7 @@ export function CatalogBrowser() {
         onChange={(k) => (setKind(k), setLimit(PAGE))}
       />
       <Suspense fallback={<div className="catalog-map" aria-hidden="true" />}>
-        <CatalogMap rows={rows} onOpen={open} />
+        <CatalogMap rows={rows} fitKey={`${q.trim().toLowerCase()}|${kind}|${showHidden}`} onOpen={open} />
       </Suspense>
       <div className="map-legend tiny muted">
         {KIND_ORDER.map((k) => (
