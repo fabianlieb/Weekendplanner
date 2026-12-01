@@ -8,7 +8,7 @@ import { getProfile, newId, saveCandidate } from '../../data/repositories';
 import { travelFor } from '../../engine/travel';
 import { Notice, PageHead, Section, showToast, useAsync } from '../components';
 import { googleMapsUrl, navigationTarget, swisstopoUrl } from '../geo';
-import { StarIcon } from '../icons';
+import { NavigateIcon, StarIcon, TopoIcon } from '../icons';
 import { navigate } from '../router';
 import { catalogMeta } from './CatalogBrowser';
 import { inHut } from '../description';
@@ -83,11 +83,11 @@ export function CatalogDetail({ id }: { id: string }) {
               {c.overnight ? 'Hütte (SAC)' : c.source?.includes('SAC') ? 'SAC-Tourenportal' : c.source?.includes('SchweizMobil') ? 'SchweizMobil' : 'Link'}
             </a>
           )}
-          <a className="btn" href={swisstopoUrl(c.summit)} target="_blank" rel="noreferrer">
-            Karte (swisstopo)
+          <a className="btn btn-label" href={swisstopoUrl(c.summit)} target="_blank" rel="noreferrer">
+            <TopoIcon /> swisstopo
           </a>
-          <a className="btn" href={googleMapsUrl(nav.point)} target="_blank" rel="noreferrer">
-            Navigation: {nav.label}
+          <a className="btn btn-label" href={googleMapsUrl(nav.point)} target="_blank" rel="noreferrer" title="Navigation mit Google Maps">
+            <NavigateIcon size={20} /> Google Maps · {nav.label}
           </a>
         </div>
       </Section>

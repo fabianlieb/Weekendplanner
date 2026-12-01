@@ -7,6 +7,7 @@ import { travelFor } from '../../engine/suggest';
 import { formatTime } from '../../engine/util';
 import type { Candidate, CandidateKind, Profile } from '../../engine/types';
 import { Choice, Field, Section, showToast, useAsync } from '../components';
+import { NavigateIcon, TopoIcon } from '../icons';
 import { formatCoordinates, googleMapsUrl, parseCoordinatesOrLink as parseCoordinates, swisstopoUrl } from '../geo';
 import { KIND_LABEL } from '../labels';
 import { navigate } from '../router';
@@ -453,8 +454,8 @@ function PointFields(props: {
           <input id={`${props.idPrefix}-elev`} className="input" inputMode="numeric" value={props.elevation} onChange={(e) => props.onElevation(e.target.value)} />
         </Field>
         {parsed && (
-          <a className="btn" style={{ alignSelf: 'flex-end' }} href={swisstopoUrl(parsed)} target="_blank" rel="noreferrer">
-            In swisstopo prüfen
+          <a className="btn btn-label" style={{ alignSelf: 'flex-end' }} href={swisstopoUrl(parsed)} target="_blank" rel="noreferrer">
+            <TopoIcon /> In swisstopo prüfen
           </a>
         )}
       </div>
@@ -515,8 +516,8 @@ function ParkingField({ value, onChange, kind }: { value: string; onChange: (v: 
       {parsed && (
         <div className="row">
           <span className="small grow">{formatCoordinates(parsed)}</span>
-          <a className="btn" href={googleMapsUrl(parsed)} target="_blank" rel="noreferrer">
-            In Google Maps prüfen
+          <a className="btn btn-label" href={googleMapsUrl(parsed)} target="_blank" rel="noreferrer">
+            <NavigateIcon size={20} /> In Google Maps prüfen
           </a>
         </div>
       )}

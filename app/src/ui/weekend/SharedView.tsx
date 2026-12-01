@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScheduleList } from './ScheduleList';
 import { Notice, PageHead, Section } from '../components';
 import { googleMapsUrl, swisstopoUrl } from '../geo';
-import { NavigateIcon } from '../icons';
+import { NavigateIcon, TopoIcon } from '../icons';
 import { decodeSharedPlan, type SharedPlan } from '../share';
 import { decodeCompact } from '../shareCompact';
 import { buildGpx, decodeLine } from '../../data/tracks';
@@ -98,10 +98,10 @@ export function SharedView() {
       {p.nav && (
         <div className="row">
           <a className="btn btn-dark grow" href={googleMapsUrl(p.nav)} target="_blank" rel="noreferrer">
-            <NavigateIcon /> Navigation: {p.nav.label}
+            <NavigateIcon /> Google Maps · {p.nav.label}
           </a>
-          <a className="btn" href={swisstopoUrl(p.nav)} target="_blank" rel="noreferrer">
-            Karte
+          <a className="btn btn-label" href={swisstopoUrl(p.nav)} target="_blank" rel="noreferrer">
+            <TopoIcon /> swisstopo
           </a>
         </div>
       )}

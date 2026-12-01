@@ -5,7 +5,7 @@ import { choosePlan, completePlan, setPacked } from '../../data/repositories';
 import { packingList } from '../../engine/packing';
 import { formatTime, zurichToday } from '../../engine/util';
 import { PageHead, Section, showToast, useAsync } from '../components';
-import { NavigateIcon, SportIcon } from '../icons';
+import { NavigateIcon, SportIcon, TopoIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
 import { RouteSection } from './RouteSection';
 import { publicGpxUrl } from '../../data/tracks';
@@ -211,8 +211,8 @@ export function DetailView({ id }: { id: string | undefined }) {
         {s.priceChf !== undefined && <span className="small">Tageskarte CHF {s.priceChf}</span>}
         <div className="row-wrap">
           {candidate && !publicGpxUrl(candidate) && (
-            <a className="btn" href={swisstopoUrl(candidate.summit)} target="_blank" rel="noreferrer">
-              Karte (swisstopo)
+            <a className="btn btn-label" href={swisstopoUrl(candidate.summit)} target="_blank" rel="noreferrer">
+              <TopoIcon /> swisstopo
             </a>
           )}
           {candidate?.link && !candidate.overnight && (

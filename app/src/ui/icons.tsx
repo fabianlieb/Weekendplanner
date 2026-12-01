@@ -21,6 +21,39 @@ export function NavigateIcon({ size = 24 }: { size?: number }) {
   );
 }
 
+/** Topographic map: a sheet with contour lines (for swisstopo links). */
+export function TopoIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <rect x="3" y="3.5" width="18" height="17" />
+      <path d="M6.5 16.5c1.5-3 3.2-4.6 5.5-4.6s3.8 1.5 5.5 4.6" />
+      <path d="M9.5 12.5c.8-1.8 1.6-2.8 2.5-2.8s1.7 1 2.5 2.8" />
+    </svg>
+  );
+}
+
+/** Tourenbuch: an open book. */
+export function BookIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <path d="M12 6.5C10 5 7 4.5 3 5v13.5c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z" />
+      <path d="M12 6.5V20" />
+    </svg>
+  );
+}
+
+/** Präferenzen: sliders. */
+export function SlidersIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+      <circle cx="9" cy="7" r="2" fill="var(--bg)" />
+      <circle cx="15" cy="12" r="2" fill="var(--bg)" />
+      <circle cx="7" cy="17" r="2" fill="var(--bg)" />
+    </svg>
+  );
+}
+
 export function WeekendIcon({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
