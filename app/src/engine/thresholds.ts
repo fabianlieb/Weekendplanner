@@ -231,6 +231,20 @@ export const THRESHOLDS = {
     minDepthCm: { ski_tour: 40, snowshoe: 30 },
   },
 
+  // Estimated snow depth along the elevation profile (from the SLF stations around the route)
+  snowProfile: {
+    /** Stations within this distance (km) of the route centre. */
+    maxKm: 20,
+    /** At least this many stations, otherwise no estimate. */
+    minStations: 2,
+    /** Below this elevation spread of the stations (m) no height trend, only the weighted mean. */
+    minSpanM: 150,
+    /** No estimate further than this (m) above or below all stations. */
+    maxBeyondM: 400,
+    /** Rounded to this (cm). */
+    roundCm: 10,
+  },
+
   // -------------------------------------------------------------------------
   // Learning from chosen plans and ratings (score points)
   learning: {

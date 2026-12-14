@@ -21,7 +21,7 @@ export function RouteSection({ candidate, title = 'GPS-Track' }: { candidate: Ca
   return (
     <Section title={title} aside={source === 'gpx' ? 'eigene GPX-Datei' : source}>
       {track && <TrackMap track={track} summit={candidate.summit} />}
-      {track && <ElevationProfile id={candidate.id} track={track} />}
+      {track && <ElevationProfile id={candidate.id} track={track} candidate={candidate} />}
       {gpxUrl ? (
         <>
           <span className="small">Route öffnen in</span>

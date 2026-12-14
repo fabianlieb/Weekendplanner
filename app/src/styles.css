@@ -1833,6 +1833,9 @@ details.risk-more summary::-webkit-details-marker {
 .profile-top {
   fill: var(--accent);
 }
+.snow-bar {
+  fill: #9cc3da;
+}
 
 /* --- Profile hub, logbook, preferences ---------------------------------------- */
 .hub-list {
