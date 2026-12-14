@@ -4,6 +4,7 @@ import { candidates, freshRisks, input, profile } from '../engine/__fixtures__/s
 import { BACKUP_FORMAT, exportData, importJson, validateImport } from './backup';
 import { PlannerDB } from './db';
 import type { RoutingFetch } from './routing';
+import type { Suggestion } from '../engine/types';
 import { loadSnow } from './snow';
 
 // No network in tests: routing services fail, the engine uses its estimates.
@@ -11,7 +12,7 @@ beforeAll(() => {
   vi.stubGlobal('fetch', () => Promise.reject(new Error('no network in tests')));
 });
 import { ManualRiskProvider } from './manualRiskProvider';
-import { HERE, adoptAlternative, chosenSuggestion, computeSuggestions, currentWeekendPlan, planningWeekend, weekendOver, explainCandidate, feedbackWeekend, loadPreferences, needsAutoCompute, resolveStartPoint, runEveningCheck, summariseExclusions, weekendKey } from './planner';
+import { HERE, addToWeekend, adoptAlternative, chosenSuggestion, findSuggestion, computeSuggestions, currentWeekendPlan, planningWeekend, weekendOver, explainCandidate, feedbackWeekend, loadPreferences, needsAutoCompute, resolveStartPoint, runEveningCheck, summariseExclusions, weekendKey } from './planner';
 import {
   DEFAULT_PROFILE,
   choosePlan,
@@ -21,6 +22,8 @@ import {
   getProfile,
   listCandidates,
   listFeedback,
+  planEntries,
+  removeAdded,
   riskEntriesOn,
   saveCandidate,
   saveFeedback,
@@ -190,6 +193,51 @@ describe('planner (storage + weather + engine)', () => {
     for (const e of why.excluded) expect(e.reasons.length).toBeGreaterThan(0);
     expect(why.bar).toBe(Math.min(...plan.suggestions.map((s) => s.score)));
     expect(await explainCandidate(db, 'unknown', { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] })).toEqual({ status: 'not_found' });
+  });
+
+  it('«Zum Wochenende hinzufügen»: a valid place from the list can be chosen as the plan and survives a recomputation', async () => {
+    await seed();
+    const opts = { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] };
+    expect(await addToWeekend(db, 'pizol', opts)).toEqual({ status: 'no_plan' });
+    const { plan } = await computeSuggestions(db, input, opts);
+    // already suggested: nothing to add
+    expect(await addToWeekend(db, plan.suggestions[0]!.candidateId, opts)).toMatchObject({ status: 'listed' });
+
+    const shown = new Set(planEntries(plan).map((s) => s.candidateId));
+    let added: Suggestion | undefined;
+    for (const c of candidates.filter((c) => !shown.has(c.id))) {
+      const r = await addToWeekend(db, c.id, opts);
+      if (r.status === 'added') {
+        added = r.suggestion;
+        break;
+      }
+    }
+    expect(added).toBeDefined();
+    const stored = (await db.weekendPlans.get(plan.weekend))!;
+    expect(stored.added?.map((s) => s.id)).toEqual([added!.id]);
+    expect(findSuggestion(stored, added!.id)).toEqual(added);
+    // adding again replaces, does not duplicate
+    expect(await addToWeekend(db, added!.candidateId, opts)).toMatchObject({ status: 'listed' });
+
+    await choosePlan(db, plan.weekend, added!.id);
+    expect(chosenSuggestion((await db.weekendPlans.get(plan.weekend))!)?.id).toBe(added!.id);
+    const again = await computeSuggestions(db, input, opts);
+    expect(again.plan.chosenId).toBe(added!.id);
+    expect(again.plan.added?.some((s) => s.id === added!.id) || planEntries(again.plan).some((s) => s.candidateId === added!.candidateId)).toBe(true);
+
+    await removeAdded(db, plan.weekend, added!.id);
+    expect((await db.weekendPlans.get(plan.weekend))?.added).toBeUndefined();
+  });
+
+  it('«Zum Wochenende hinzufügen» fails closed: a tour without today\'s risk colour is not added', async () => {
+    await seed();
+    const opts = { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] };
+    await db.riskEntries.where('candidateId').equals('languard').delete();
+    await computeSuggestions(db, input, opts);
+    const r = await addToWeekend(db, 'languard', opts);
+    expect(r.status).toBe('not_possible');
+    if (r.status === 'not_possible') expect(r.reasons.some((x) => x === 'risk_unknown' || x === 'risk_stale')).toBe(true);
+    expect((await db.weekendPlans.get('2026-12-05'))?.added).toBeUndefined();
   });
 
   it('a plan chosen on an earlier weekend raises that place next time', async () => {

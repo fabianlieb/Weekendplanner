@@ -13,7 +13,7 @@ import { computeAstroDay } from '../engine/astro';
 import { addDays, haversineKm, upcomingWeekend, weekday, zurichMinutes, zurichToday } from '../engine/util';
 import type { PlannerDB, WeekendPlan } from './db';
 import { ManualRiskProvider } from './manualRiskProvider';
-import { addEveningCheck, getProfile, getWeekendPlan, listCandidates, listFeedback, listWeekendPlans, saveWeekendPlan } from './repositories';
+import { addEveningCheck, getProfile, getWeekendPlan, listCandidates, listFeedback, listWeekendPlans, planEntries, saveWeekendPlan } from './repositories';
 import { learnPreferences, type Preferences } from '../engine/preferences';
 import { loadWeather, type WeatherLoadOptions, type WeatherLoadResult } from './weatherService';
 import { attachRoutedTravel, type RoutingFetch } from './routing';
@@ -320,6 +320,12 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
     input,
     suggestions: result.suggestions,
     ...(result.planB ? { planB: result.planB } : {}),
+    // Places added from the list stay until their day is past, unless the engine now suggests them itself.
+    ...(() => {
+      const listed = new Set([...result.suggestions, ...(result.planB ? [result.planB] : [])].map((s) => s.candidateId));
+      const added = (previous?.added ?? []).filter((s) => s.date >= today && !listed.has(s.candidateId));
+      return added.length ? { added } : {};
+    })(),
     // Recomputing drops a chosen plan only if it no longer exists.
     // A chosen plan always survives a recomputation (as snapshot); the evening check decides if it still holds.
     // Plans chosen before snapshots existed: take the snapshot from the previous suggestions.
@@ -366,7 +372,7 @@ export function needsAutoCompute(plan: WeekendPlan | undefined, today: IsoDate, 
 
 export function chosenSuggestion(plan: WeekendPlan): Suggestion | undefined {
   if (!plan.chosenId) return undefined;
-  return plan.chosen ?? [...plan.suggestions, ...(plan.planB ? [plan.planB] : [])].find((s) => s.id === plan.chosenId);
+  return plan.chosen ?? planEntries(plan).find((s) => s.id === plan.chosenId);
 }
 
 /** The weekend plan relevant now: this weekend's (Mon–Sun), on Sunday evening the next one (see planningWeekend). */
@@ -469,7 +475,7 @@ export async function adoptAlternative(db: PlannerDB, weekend: IsoDate, alternat
 }
 
 export function findSuggestion(plan: WeekendPlan, id: string): Suggestion | PlanB | undefined {
-  return [...plan.suggestions, ...(plan.planB ? [plan.planB] : []), ...(plan.chosen ? [plan.chosen] : [])].find((s) => s.id === id);
+  return [...planEntries(plan), ...(plan.chosen ? [plan.chosen] : [])].find((s) => s.id === id);
 }
 
 // ---------------------------------------------------------------------------
@@ -500,7 +506,7 @@ export async function explainCandidate(db: PlannerDB, candidateId: string, opts:
   const today = zurichToday(now);
   const plan = await currentWeekendPlan(db, now);
   if (!plan) return { status: 'no_plan' };
-  const hit = plan.suggestions.find((s) => s.candidateId === candidateId) ?? (plan.planB?.candidateId === candidateId ? plan.planB : undefined);
+  const hit = planEntries(plan).find((s) => s.candidateId === candidateId);
   if (hit) return { status: 'suggested', suggestion: hit, planB: plan.planB?.id === hit.id };
 
   const c0 = await getCandidate(db, candidateId, opts.catalog);
@@ -542,4 +548,35 @@ export async function explainCandidate(db: PlannerDB, candidateId: string, opts:
     ...(startPoint ? { travel: travelFor(candidate, startPoint) } : {}),
     ...(scores.length ? { bar: Math.min(...scores) } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------
+// «Zum Wochenende hinzufügen»: a place from the list, so it can be chosen as the plan
+
+export type AddResult =
+  | { status: 'no_plan' }
+  | { status: 'not_found' }
+  /** Already among the suggestions (or added before): nothing to add. */
+  | { status: 'listed'; suggestion: Suggestion }
+  | { status: 'added'; suggestion: Suggestion }
+  /** No day passes the rules (risk unknown, above the profile level, weather, time …): fail closed. */
+  | { status: 'not_possible'; reasons: ExclusionReason[] };
+
+/**
+ * Evaluates the place with this weekend's settings (same rules as the suggestions) and adds its best
+ * valid option to the weekend plan. Without a valid option nothing is added.
+ */
+export async function addToWeekend(db: PlannerDB, candidateId: string, opts: PlannerOptions = {}): Promise<AddResult> {
+  const why = await explainCandidate(db, candidateId, opts);
+  if (why.status === 'no_plan' || why.status === 'not_found') return why;
+  if (why.status === 'suggested') return { status: 'listed', suggestion: why.suggestion };
+  const best = why.valid[0];
+  if (!best) {
+    const reasons = [...new Set(why.excluded.flatMap((e) => e.reasons))].filter((r) => r !== 'day_free');
+    return { status: 'not_possible', reasons };
+  }
+  const plan = await currentWeekendPlan(db, opts.now ?? new Date());
+  if (!plan) return { status: 'no_plan' };
+  await saveWeekendPlan(db, { ...plan, added: [...(plan.added ?? []).filter((s) => s.candidateId !== candidateId), best.suggestion] });
+  return { status: 'added', suggestion: best.suggestion };
 }

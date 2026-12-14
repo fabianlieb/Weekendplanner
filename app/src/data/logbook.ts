@@ -33,7 +33,7 @@ export interface LogTotals {
 function chosenOf(p: WeekendPlan): Suggestion | undefined {
   if (p.chosen) return p.chosen;
   if (!p.chosenId) return undefined;
-  return [...p.suggestions, ...(p.planB ? [p.planB] : [])].find((s) => s.id === p.chosenId);
+  return [...p.suggestions, ...(p.planB ? [p.planB] : []), ...(p.added ?? [])].find((s) => s.id === p.chosenId);
 }
 
 /** Newest first. Status: feedback «umgesetzt» → done; past without feedback → open; future → planned. */

@@ -8,6 +8,7 @@ import { SuggestionCard } from './SuggestionCard';
 export function SuggestionList({ plan }: { plan: WeekendPlan }) {
   const list = plan.suggestions.filter((s) => s.id !== plan.chosenId);
   const planB = plan.planB && plan.planB.id !== plan.chosenId ? plan.planB : undefined;
+  const added = (plan.added ?? []).filter((s) => s.id !== plan.chosenId);
   const summary = summaryText(plan.excludedSummary);
   const w = plan.weather;
 
@@ -35,6 +36,17 @@ export function SuggestionList({ plan }: { plan: WeekendPlan }) {
         <>
           <h2 className="list-head">Plan B</h2>
           <SuggestionCard s={planB} planB {...(plan.suggestions[0] ? { replaces: plan.suggestions[0] } : {})} />
+        </>
+      )}
+
+      {added.length > 0 && (
+        <>
+          <h2 className="list-head">Von dir hinzugefügt</h2>
+          <div className="stack">
+            {added.map((s) => (
+              <SuggestionCard key={s.id} s={s} />
+            ))}
+          </div>
         </>
       )}
 

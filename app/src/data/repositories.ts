@@ -1,6 +1,6 @@
 // Read/write helpers on top of the Dexie tables.
 
-import type { Candidate, Feedback, IsoDate, Profile, RiskColor, DangerLevel, WeekendInput } from '../engine/types';
+import type { Candidate, Feedback, IsoDate, PlanB, Profile, RiskColor, DangerLevel, Suggestion, WeekendInput } from '../engine/types';
 import { normalizeProfile } from '../engine/profile';
 import { MANUAL_SOURCE } from '../engine/risk';
 import type { EveningCheckRecord, PlannerDB, StoredRiskEntry, WeekendPlan } from './db';
@@ -166,7 +166,7 @@ export async function latestWeekendPlan(db: PlannerDB): Promise<WeekendPlan | un
  */
 export async function completePlan(db: PlannerDB, weekend: IsoDate, now: Date = new Date()): Promise<void> {
   const plan = await db.weekendPlans.get(weekend);
-  const chosen = plan?.chosen ?? (plan?.chosenId ? [...plan.suggestions, ...(plan.planB ? [plan.planB] : [])].find((s) => s.id === plan.chosenId) : undefined);
+  const chosen = plan?.chosen ?? (plan?.chosenId ? planEntries(plan).find((s) => s.id === plan.chosenId) : undefined);
   if (!plan || !chosen) return;
   const markedDone = await markDone(db, chosen.candidateId, true);
   const { chosenId: _id, chosen: _chosen, ...rest } = plan;
@@ -205,10 +205,24 @@ export async function unchoosePlan(db: PlannerDB, weekend: IsoDate): Promise<voi
   await db.weekendPlans.put({ ...rest, checks: [] });
 }
 
+/** Everything a weekend plan offers to choose: suggestions, Plan B and the places added from the list. */
+export function planEntries(plan: WeekendPlan): (Suggestion | PlanB)[] {
+  return [...plan.suggestions, ...(plan.planB ? [plan.planB] : []), ...(plan.added ?? [])];
+}
+
+/** «Entfernen» for a place added from the list (a chosen one stays as the plan's snapshot). */
+export async function removeAdded(db: PlannerDB, weekend: IsoDate, suggestionId: string): Promise<void> {
+  const plan = await db.weekendPlans.get(weekend);
+  if (!plan?.added) return;
+  const added = plan.added.filter((s) => s.id !== suggestionId);
+  const { added: _a, ...rest } = plan;
+  await db.weekendPlans.put({ ...rest, ...(added.length ? { added } : {}) });
+}
+
 export async function choosePlan(db: PlannerDB, weekend: IsoDate, suggestionId: string): Promise<void> {
   const plan = await db.weekendPlans.get(weekend);
   if (!plan) return;
-  const chosen = [...plan.suggestions, ...(plan.planB ? [plan.planB] : []), ...(plan.chosen ? [plan.chosen] : [])].find((s) => s.id === suggestionId);
+  const chosen = [...planEntries(plan), ...(plan.chosen ? [plan.chosen] : [])].find((s) => s.id === suggestionId);
   await db.weekendPlans.put({ ...plan, chosenId: suggestionId, ...(chosen ? { chosen } : {}) });
 }
 

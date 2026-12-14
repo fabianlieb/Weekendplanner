@@ -59,6 +59,8 @@ export interface WeekendPlan {
   input: WeekendInput;
   suggestions: Suggestion[];
   planB?: PlanB;
+  /** Places the user added from the list («Zum Wochenende hinzufügen»); they pass the same rules as suggestions. */
+  added?: Suggestion[];
   chosenId?: string;
   /** Snapshot of the chosen suggestion: it stays even if a later recomputation no longer lists it. */
   chosen?: Suggestion | PlanB;

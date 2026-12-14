@@ -1,11 +1,12 @@
-// «Warum nicht vorgeschlagen?» for one place: evaluated on demand with this weekend's settings
-// (same rules as the suggestions). Shows the reasons per day, or why a possible option lost.
+// «Dieses Wochenende» for one place: «Zum Wochenende hinzufügen» (then it can be chosen as the plan)
+// and «Warum nicht vorgeschlagen?». Both evaluate with this weekend's settings and the same rules as
+// the suggestions: a place without a valid option (e.g. no risk colour of today) is not added.
 import { useState } from 'react';
 import { getDb } from '../../data/db';
-import { explainCandidate, type WhyNot } from '../../data/planner';
+import { addToWeekend, explainCandidate, type WhyNot } from '../../data/planner';
 import { DAY_SHORT } from '../../engine/texts';
 import type { DayKey, Exclusion, ExclusionReason } from '../../engine/types';
-import { Section } from '../components';
+import { Notice, Section, showToast } from '../components';
 import { dayWithDate, formatDuration } from '../format';
 import { navigate } from '../router';
 
@@ -94,8 +95,33 @@ function Result({ r }: { r: WhyNot }) {
   );
 }
 
+/** Fewer words for the notice when a place cannot be added. */
+function reasonsText(reasons: readonly ExclusionReason[]): string {
+  return [...new Set(reasons.map((r) => WHY[r]))].join(', ');
+}
+
 export function WhyNotSection({ candidateId }: { candidateId: string }) {
   const [state, setState] = useState<WhyNot | 'loading' | 'error'>();
+  const [adding, setAdding] = useState<'busy' | { warn: string }>();
+  const add = async () => {
+    setAdding('busy');
+    try {
+      const r = await addToWeekend(getDb(), candidateId);
+      if (r.status === 'added' || r.status === 'listed') {
+        setAdding(undefined);
+        showToast(r.status === 'added' ? 'Zum Wochenende hinzugefügt – jetzt kannst du ihn als Plan wählen.' : 'Ist schon bei den Vorschlägen.');
+        navigate('detail', { id: r.suggestion.id });
+      } else if (r.status === 'no_plan') {
+        setAdding({ warn: 'Noch keine Vorschläge für dieses Wochenende – zuerst «Deine Woche» öffnen.' });
+      } else if (r.status === 'not_found') {
+        setAdding({ warn: 'Ort nicht gefunden.' });
+      } else {
+        setAdding({ warn: `Passt dieses Wochenende nicht: ${reasonsText(r.reasons) || 'kein Tag möglich'}.` });
+      }
+    } catch {
+      setAdding({ warn: 'Gerade nicht möglich (offline?).' });
+    }
+  };
   const run = async () => {
     setState('loading');
     try {
@@ -106,6 +132,10 @@ export function WhyNotSection({ candidateId }: { candidateId: string }) {
   };
   return (
     <Section title="Dieses Wochenende">
+      <button type="button" className="btn btn-primary" disabled={adding === 'busy'} onClick={() => void add()}>
+        {adding === 'busy' ? 'Wird geprüft …' : 'Zum Wochenende hinzufügen'}
+      </button>
+      {adding && adding !== 'busy' && <Notice tone="warn">{adding.warn}</Notice>}
       {state === undefined && (
         <button type="button" className="btn" onClick={() => void run()}>
           Warum nicht vorgeschlagen?

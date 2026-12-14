@@ -1,7 +1,7 @@
 import { getDb } from '../../data/db';
 import { currentWeekendPlan, findSuggestion } from '../../data/planner';
 import { CATALOG_ATTRIBUTION, getCandidate } from '../../data/catalog';
-import { choosePlan, completePlan, setPacked } from '../../data/repositories';
+import { choosePlan, completePlan, removeAdded, setPacked } from '../../data/repositories';
 import { packingList } from '../../engine/packing';
 import { formatTime, zurichToday } from '../../engine/util';
 import { PageHead, Section, showToast, useAsync } from '../components';
@@ -55,6 +55,7 @@ export function DetailView({ id }: { id: string | undefined }) {
 
   const chosen = plan.chosenId === s.id;
   const isPlanB = plan.planB?.id === s.id;
+  const isAdded = plan.added?.some((a) => a.id === s.id) === true;
   const packing = packingList(s, candidate);
   const packed = new Set(plan.packed?.[s.id] ?? []);
   const togglePacked = async (item: string) => {
@@ -71,6 +72,12 @@ export function DetailView({ id }: { id: string | undefined }) {
     reload();
   };
 
+  const remove = async () => {
+    await removeAdded(db, plan.weekend, s.id);
+    showToast('Vom Wochenende entfernt.');
+    navigate('suggestions');
+  };
+
   const nav = candidate ? navigationTarget(candidate) : undefined;
   const routes = candidate ? overnightRoutes(candidate) : undefined;
   const transit = s.travel.mode === 'transit';
@@ -82,7 +89,7 @@ export function DetailView({ id }: { id: string | undefined }) {
       {back}
       <PageHead
         icon={<SportIcon activity={s.activity} />}
-        overline={[isPlanB ? 'Plan B' : undefined, planDays(s), durationText(s)].filter(Boolean).join(' · ')}
+        overline={[isPlanB ? 'Plan B' : isAdded ? 'Von dir hinzugefügt' : undefined, planDays(s), durationText(s)].filter(Boolean).join(' · ')}
         title={suggestionTitle(s)}
         {...(s.region ? { lead: s.region } : {})}
         help={
@@ -229,6 +236,12 @@ export function DetailView({ id }: { id: string | undefined }) {
           <span className="tiny muted">Route aus dem Katalog ({CATALOG_ATTRIBUTION}), ohne Gewähr.</span>
         )}
       </Section>
+
+      {isAdded && !chosen && (
+        <button type="button" className="btn" onClick={() => void remove()}>
+          Vom Wochenende entfernen
+        </button>
+      )}
 
       <div className="action-bar">
         {chosen && s.date <= zurichToday() ? (
