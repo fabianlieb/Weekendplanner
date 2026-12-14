@@ -27,11 +27,18 @@ export interface AvalancheRiskProvider {
   getEntries(candidateIds: readonly string[]): Promise<RiskEntry[]>;
 }
 
+const REASON_SIGNPOSTED = 'Signalisierter Trail';
+
 export const MANUAL_SOURCE = 'Skitourenguru (manuell)';
 
 /** Tours and unsignposted snowshoe trails are in avalanche terrain and need a rating. */
 export function needsAvalancheRating(c: Candidate): boolean {
   return c.kind === 'ski_tour' || (c.kind === 'snowshoe_trail' && !c.signposted);
+}
+
+/** Signposted snowshoe trail: no rating needed, but a computed colour (from the trail colour) counts. */
+export function isSignpostedTrail(c: Candidate): boolean {
+  return c.kind === 'snowshoe_trail' && c.signposted === true;
 }
 
 /** Shows avalanche info at all (tours and every snowshoe trail). */
@@ -56,7 +63,8 @@ export function latestEntry(candidateId: string, entries: readonly RiskEntry[]):
 export function resolveRisk(c: Candidate, entries: readonly RiskEntry[], today: IsoDate, computed?: RiskEntry): RiskStatus {
   const manual = manualStatus(c, entries, today);
   // The own calculation (GRM) only counts for today and with a valid colour.
-  const calc = computed && computed.date === today && isValidColor(computed.color) && needsAvalancheRating(c) ? computed : undefined;
+  // Signposted trails: the colour counts too (stricter, never looser); without it they stay «signalisiert».
+  const calc = computed && computed.date === today && isValidColor(computed.color) && (needsAvalancheRating(c) || isSignpostedTrail(c)) ? computed : undefined;
   if (!calc) return manual;
   if (manual.kind !== 'known') return { kind: 'known', entry: calc };
   // Both: the more cautious colour counts; the other one is shown as well.
@@ -106,7 +114,8 @@ export function buildRiskInfo(c: Candidate, status: RiskStatus, planDate: IsoDat
   if (!applies) {
     return { applies, signposted, label: NOT_AVALANCHE_LABEL, dangerLabel: '', bulletinHint: '', freshnessNote: '' };
   }
-  const info = buildRiskInfoBase(status, planDate, applies, signposted);
+  const base = buildRiskInfoBase(status, planDate, applies, signposted);
+  const info = signposted && base.color ? { ...base, label: `${REASON_SIGNPOSTED} · ${base.label}` } : base;
   if (!slf) return info;
   // The official level is shown automatically; a level entered by hand stays as additional info.
   const validForPlan = validForDate(slf, planDate);

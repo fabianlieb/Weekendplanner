@@ -51,6 +51,7 @@ export function buildReasons(input: {
   const sentences: string[] = [];
 
   if (risk.applies && risk.color) {
+    if (risk.signposted) sentences.push(`${REASON.signposted}.`);
     sentences.push(
       risk.source === 'grm'
         ? `${REASON.grmRisk(({ green: 'grün', orange: 'orange', red: 'rot' } as const)[risk.color])}.`

@@ -205,3 +205,40 @@ describe('own calculation – levels, red, freshness', () => {
 
 // Keep the type import used (Candidate) for readers of the fixtures.
 export type { Candidate };
+
+describe('signposted snowshoe trails: colour from the trail colour', () => {
+  const trail = candidates.find((c) => c.id === 'ibergeregg')!;
+  const ctxWith = (difficulty: string | undefined, d: SlfDanger, level: RiskLevel = 3) => {
+    const t: Candidate = { ...trail, ...(difficulty ? { difficulty } : {}), steep: [5, 5, 5] };
+    return suggest(context({ candidates: [t], riskEntries: [], profile: withLevel(profile, level), input: { ...input, trainedGroupConfirmed: true }, slf: { [t.id]: d } }));
+  };
+
+  it('blau / rot / schwarz count as WT1 / WT2 / WT3; the terrain measurement beside the trail is not used', () => {
+    expect(grmEntry({ id: 't', kind: 'snowshoe_trail', signposted: true, difficulty: 'rot', steep: [5, 5, 5] }, danger(2), TODAY)?.grm).toMatchObject({
+      color: 'green',
+      slopeText: 'Trail rot (wie WT2, bis 25°)',
+    });
+    expect(grmEntry({ id: 't', kind: 'snowshoe_trail', signposted: true, difficulty: 'schwarz' }, danger(3), TODAY)?.grm.color).toBe('orange');
+    expect(grmEntry({ id: 't', kind: 'snowshoe_trail', signposted: true, difficulty: 'blau' }, danger(4), TODAY)?.grm.color).toBe('orange');
+    expect(grmEntry({ id: 't', kind: 'snowshoe_trail', signposted: true, difficulty: 'schwarz' }, danger(4), TODAY)?.grm.color).toBe('red');
+    // unknown trail colour or no bulletin: no colour, the trail stays «signalisiert»
+    expect(grmEntry({ id: 't', kind: 'snowshoe_trail', signposted: true, steep: [0, 0, 0] }, danger(1), TODAY)).toBeUndefined();
+    expect(grmEntry({ id: 't', kind: 'snowshoe_trail', signposted: true, difficulty: 'rot' }, undefined, TODAY)).toBeUndefined();
+  });
+
+  it('the card shows the colour with «signalisiert»', () => {
+    const s = all(ctxWith('rot', danger(2)))[0]!;
+    expect(s.risk).toMatchObject({ applies: true, signposted: true, color: 'green', source: 'grm', dangerLevel: 2 });
+    expect(s.risk.label).toBe('Signalisierter Trail · Berechnet: grün · tiefe Gefahr laut Berechnung (GRM)');
+    expect(s.reasons[0]).toBe('Signalisierter Trail.');
+  });
+
+  it('the colour filters like on tours (stricter, never looser)', () => {
+    // orange at erheblich: not for level 1, fine for level 2
+    expect(all(ctxWith('rot', danger(3), 1))).toEqual([]);
+    expect(all(ctxWith('rot', danger(3), 2))[0]?.risk.color).toBe('orange');
+    // without trail colour the signposted trail is suggested as before
+    expect(all(ctxWith(undefined, danger(3), 1))[0]?.risk).toMatchObject({ signposted: true });
+    expect(all(ctxWith(undefined, danger(3), 1))[0]?.risk.color).toBeUndefined();
+  });
+});

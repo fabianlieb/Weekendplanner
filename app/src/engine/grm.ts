@@ -9,6 +9,8 @@
 // - Whole slope (erheblich) and incl. runout (gross): the track value + 5° (the whole slope is usually
 //   steeper than the track). A terrain measurement along the route lines proved unreliable in alpine
 //   terrain (rock in the 10 m slope model), so it is only used for routes without a SAC grade.
+// - Signposted snowshoe trails: from the trail colour (blau WT1, rot WT2, schwarz WT3), never from the
+//   terrain measurement, which mostly catches the steep slopes beside the trail.
 // Cautious settings: no reduction for favourable aspects or elevations, no colour without bulletin or
 // steepness. A planning aid, not a replacement for the assessment on site.
 
@@ -51,6 +53,9 @@ export function gradeDegrees(difficulty: string | undefined): number | undefined
   return undefined;
 }
 
+/** Colours of the signposted snowshoe trails (SchweizMobil) as snowshoe grades. */
+export const TRAIL_GRADE: Readonly<Record<string, string>> = { blau: 'WT1', rot: 'WT2', schwarz: 'WT3' };
+
 export interface GrmResult {
   color: RiskColor;
   /** Danger level on the chart axis (e.g. 2+ → 2.83). */
@@ -72,7 +77,7 @@ export interface GrmResult {
 export function grmColour(
   level: DangerLevel,
   subdivision: Subdivision | undefined,
-  terrain: { difficulty?: string; steep?: readonly number[] },
+  terrain: { difficulty?: string; steep?: readonly number[]; trail?: string },
 ): GrmResult | undefined {
   const g = THRESHOLDS.grm;
   const lv = levelValue(level, subdivision);
@@ -85,7 +90,9 @@ export function grmColour(
   let slopeDeg: number;
   let slopeText: string;
   if (fromGrade !== undefined) {
-    const grade = `SAC-Grad ${terrain.difficulty?.trim()} (bis ${Math.round(fromGrade)}°)`;
+    const grade = terrain.trail
+      ? `Trail ${terrain.trail} (wie ${terrain.difficulty?.trim()}, bis ${Math.round(fromGrade)}°)`
+      : `SAC-Grad ${terrain.difficulty?.trim()} (bis ${Math.round(fromGrade)}°)`;
     slopeDeg = fromGrade + (area > 0 ? g.slopeMarginDeg : 0);
     slopeText = area > 0 ? `${grade} + ${g.slopeMarginDeg}° für den ganzen Hang` : grade;
   } else {
@@ -104,12 +111,22 @@ export function grmColour(
 
 /** Computed entry for today, or undefined without bulletin or steepness (fail closed). */
 export function grmEntry(
-  c: Pick<Candidate, 'id' | 'steep' | 'difficulty'>,
+  c: Pick<Candidate, 'id' | 'steep' | 'difficulty'> & Partial<Pick<Candidate, 'kind' | 'signposted'>>,
   slf: SlfDanger | undefined,
   today: IsoDate,
 ): (RiskEntry & { grm: GrmResult }) | undefined {
   if (!slf) return undefined;
-  const grm = grmColour(slf.level, slf.subdivision, { ...(c.difficulty ? { difficulty: c.difficulty } : {}), ...(c.steep ? { steep: c.steep } : {}) });
+  let terrain: Parameters<typeof grmColour>[2];
+  if (c.kind === 'snowshoe_trail' && c.signposted) {
+    // Signposted trail: only from its colour; unknown colour → no calculation.
+    const trail = c.difficulty?.trim().toLowerCase();
+    const wt = trail ? TRAIL_GRADE[trail] : undefined;
+    if (!trail || !wt) return undefined;
+    terrain = { difficulty: wt, trail };
+  } else {
+    terrain = { ...(c.difficulty ? { difficulty: c.difficulty } : {}), ...(c.steep ? { steep: c.steep } : {}) };
+  }
+  const grm = grmColour(slf.level, slf.subdivision, terrain);
   if (!grm) return undefined;
   return { candidateId: c.id, color: grm.color, dangerLevel: slf.level, date: today, source: GRM_SOURCE, grm };
 }
