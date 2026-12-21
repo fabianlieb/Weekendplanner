@@ -27,6 +27,11 @@ export function formatClock(iso: string): string {
   return new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
 
+/** «22.12.2026» */
+export function formatDay(iso: string): string {
+  return new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(iso));
+}
+
 export const EXCLUSION_LABEL: Partial<Record<ExclusionReason, string>> = {
   risk_unknown: 'ohne Risikofarbe von heute',
   risk_stale: 'ohne Risikofarbe von heute',

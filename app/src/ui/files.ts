@@ -1,17 +1,17 @@
-// Hand a generated file to the user: share sheet on the iPhone, download elsewhere.
-
-export async function shareOrDownload(name: string, text: string, type = 'application/json'): Promise<void> {
+/** Hand a generated file to the user: share sheet on the iPhone, download elsewhere. False if the user cancelled. */
+export async function shareOrDownload(name: string, text: string, type = 'application/json'): Promise<boolean> {
   const file = new File([text], name, { type });
   // On the iPhone the share sheet offers saving to the Files app.
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
-      return;
+      return true;
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return;
+      if (e instanceof DOMException && e.name === 'AbortError') return false;
     }
   }
   download(name, new Blob([text], { type }));
+  return true;
 }
 
 function download(name: string, blob: Blob): void {

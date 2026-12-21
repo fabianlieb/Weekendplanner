@@ -20,7 +20,7 @@ import type {
   Strictness,
   SuggestionRating,
 } from '../engine/types';
-import type { PlannerDB, StoredRiskEntry, WeekendPlan } from './db';
+import type { CatalogStateRow, PlannerDB, StoredRiskEntry, WeekendPlan } from './db';
 import { newId, riskKey } from './repositories';
 
 export const BACKUP_FORMAT = 'wochenend-planer';
@@ -35,6 +35,8 @@ export interface Backup {
   riskEntries: StoredRiskEntry[];
   feedback: Feedback[];
   weekendPlans: WeekendPlan[];
+  /** Marks on catalogue entries: Merkliste, «schon gemacht», hidden (missing in older backups). */
+  catalogState?: CatalogStateRow[];
 }
 
 export async function exportData(db: PlannerDB, now: Date = new Date()): Promise<Backup> {
@@ -48,6 +50,7 @@ export async function exportData(db: PlannerDB, now: Date = new Date()): Promise
     riskEntries: await db.riskEntries.toArray(),
     feedback: await db.feedback.toArray(),
     weekendPlans: await db.weekendPlans.toArray(),
+    catalogState: await db.catalogState.toArray(),
   };
 }
 
@@ -299,6 +302,12 @@ function validatePlan(v: unknown, path: string, e: Errors): WeekendPlan | undefi
   return { ...(v as unknown as WeekendPlan), checks: Array.isArray(v.checks) ? (v.checks as WeekendPlan['checks']) : [] };
 }
 
+function validateCatalogState(v: unknown): CatalogStateRow | undefined {
+  if (!isObj(v) || !isStr(v.id) || !v.id) return undefined;
+  const flag = (k: 'favorite' | 'done' | 'hidden') => (isBool(v[k]) ? { [k]: v[k] } : {});
+  return { id: v.id, ...flag('favorite'), ...flag('done'), ...flag('hidden') };
+}
+
 export interface ParsedImport {
   kind: 'backup' | 'candidates';
   profile?: Profile;
@@ -306,6 +315,8 @@ export interface ParsedImport {
   riskEntries: StoredRiskEntry[];
   feedback: Feedback[];
   weekendPlans: WeekendPlan[];
+  /** Undefined: an older backup without the marks (then the ones on the device stay). */
+  catalogState?: CatalogStateRow[];
 }
 
 export type ValidationResult = { ok: true; data: ParsedImport; warnings: string[] } | { ok: false; errors: string[] };
@@ -335,6 +346,8 @@ export function validateImport(json: unknown): ValidationResult {
   const weekendPlans = arr('weekendPlans').map((p, i) => validatePlan(p, `weekendPlans[${i}]`, planErrors)).filter((p): p is WeekendPlan => !!p);
   warnings.push(...planErrors.list);
 
+  const catalogState = Array.isArray(json.catalogState) ? json.catalogState.map(validateCatalogState).filter((s): s is CatalogStateRow => !!s) : undefined;
+
   const ids = new Set(candidates.map((c) => c.id));
   const orphans = riskEntries.filter((r) => !ids.has(r.candidateId));
   if (orphans.length) warnings.push(`${orphans.length} Risikoeinträge ohne passenden Kandidaten werden übersprungen.`);
@@ -342,7 +355,7 @@ export function validateImport(json: unknown): ValidationResult {
   if (e.list.length) return { ok: false, errors: e.list };
   return {
     ok: true,
-    data: { kind: 'backup', ...(profile ? { profile } : {}), candidates, riskEntries: riskEntries.filter((r) => ids.has(r.candidateId)), feedback, weekendPlans },
+    data: { kind: 'backup', ...(profile ? { profile } : {}), candidates, riskEntries: riskEntries.filter((r) => ids.has(r.candidateId)), feedback, weekendPlans, ...(catalogState ? { catalogState } : {}) },
     warnings,
   };
 }
@@ -358,19 +371,21 @@ function checkDuplicates(candidates: Candidate[], e: Errors) {
 export type ImportMode = 'replace' | 'merge';
 
 /**
- * Writes validated data. `replace` clears profile, candidates, risk entries, feedback and plans first
+ * Writes validated data. `replace` clears profile, candidates, risk entries, feedback, plans and marks first
  * (weather cache is kept). A candidate list is always merged.
  */
 export async function applyImport(db: PlannerDB, data: ParsedImport, mode: ImportMode): Promise<void> {
-  await db.transaction('rw', [db.settings, db.candidates, db.riskEntries, db.feedback, db.weekendPlans], async () => {
+  await db.transaction('rw', [db.settings, db.candidates, db.riskEntries, db.feedback, db.weekendPlans, db.catalogState], async () => {
     if (mode === 'replace' && data.kind === 'backup') {
       await Promise.all([db.candidates.clear(), db.riskEntries.clear(), db.feedback.clear(), db.weekendPlans.clear(), db.settings.delete('profile')]);
+      if (data.catalogState) await db.catalogState.clear();
     }
     if (data.profile) await db.settings.put({ key: 'profile', value: data.profile });
     await db.candidates.bulkPut(data.candidates);
     await db.riskEntries.bulkPut(data.riskEntries);
     await db.feedback.bulkPut(data.feedback);
     await db.weekendPlans.bulkPut(data.weekendPlans);
+    if (data.catalogState) await db.catalogState.bulkPut(data.catalogState);
   });
 }
 

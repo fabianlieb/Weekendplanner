@@ -1015,6 +1015,16 @@ table.travel td .input::placeholder {
   flex: 1;
 }
 
+.prompt-card.backup-card {
+  flex-direction: column;
+  align-items: stretch;
+  border-left-color: var(--ink);
+}
+
+.backup-card strong {
+  display: block;
+}
+
 .list-head {
   font-size: 12px;
   letter-spacing: 0.08em;

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { candidates, freshRisks, input, profile } from '../engine/__fixtures__/scenario';
 import { BACKUP_FORMAT, exportData, importJson, validateImport } from './backup';
+import { isBackupDue, markBackedUp, snoozeBackup } from './backupReminder';
 import { PlannerDB } from './db';
 import type { RoutingFetch } from './routing';
 import type { Suggestion } from '../engine/types';
@@ -577,6 +578,33 @@ describe('backup export/import', () => {
     expect(await other.riskEntries.count()).toBe(4);
     expect(await listFeedback(other)).toHaveLength(1);
     await other.delete();
+  });
+
+  it('marks on catalogue entries are part of the backup; an older file without them leaves them alone', async () => {
+    await db.catalogState.put({ id: 'route-1', favorite: true, done: true });
+    const backup = await exportData(db);
+    const other = new PlannerDB(`test-marks-${n++}`);
+    await other.open();
+    await other.catalogState.put({ id: 'route-2', hidden: true });
+    const { catalogState: _marks, ...older } = backup;
+    await importJson(other, JSON.stringify(older), 'replace');
+    expect((await other.catalogState.toArray()).map((s) => s.id)).toEqual(['route-2']);
+    await importJson(other, JSON.stringify(backup), 'replace');
+    expect(await other.catalogState.toArray()).toEqual([{ id: 'route-1', favorite: true, done: true }]);
+    await other.delete();
+  });
+
+  it('reminds of the backup once there is something to lose', async () => {
+    expect(await isBackupDue(db, THURSDAY)).toBe(false);
+    await saveFeedback(db, { weekend: '2026-11-28', implemented: true, fittingSuggestions: 2, strictness: 'fitting' });
+    expect(await isBackupDue(db, THURSDAY)).toBe(true);
+    await snoozeBackup(db, THURSDAY);
+    expect(await isBackupDue(db, FRIDAY)).toBe(false);
+    await markBackedUp(db, THURSDAY);
+    const later = new Date(THURSDAY.getTime() + 40 * 24 * 3600000);
+    expect(await isBackupDue(db, later)).toBe(false); // nothing new since
+    await saveFeedback(db, { weekend: '2026-12-05', implemented: true, fittingSuggestions: 1, strictness: 'fitting' });
+    expect(await isBackupDue(db, later)).toBe(true);
   });
 
   it('merge keeps existing data', async () => {

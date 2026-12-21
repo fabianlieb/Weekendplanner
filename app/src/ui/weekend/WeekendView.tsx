@@ -22,6 +22,7 @@ import { navigate } from '../router';
 import { PlanCard } from './PlanCard';
 import { SuggestionList } from './SuggestionList';
 import { RadarList } from './RadarList';
+import { BackupReminder } from './BackupReminder';
 import { Icon } from '../icons';
 
 const WEEKDAY = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -340,6 +341,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       {plan && <SuggestionList plan={plan} />}
       {plan && <RadarList hits={plan.radar} hasFavorites={candidates.some((c) => c.favorite)} />}
       {!plan && busy && <span className="small muted">Vorschläge werden berechnet …</span>}
+      {!data.feedbackDue && <BackupReminder />}
 
       <div className="status-line">
         <span className="tiny muted grow">

@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { backupFileName, exportData, importJson, type ImportMode, type ValidationResult } from '../../data/backup';
+import { importJson, type ImportMode, type ValidationResult } from '../../data/backup';
+import { getBackupState, markBackedUp } from '../../data/backupReminder';
 import { getDb } from '../../data/db';
 import { Choice, PageHead, Section, showToast, useAsync } from '../components';
 import { navigate } from '../router';
-import { shareOrDownload } from '../files';
+import { formatDay } from '../format';
+import { saveBackup } from '../saveBackup';
 import { SEED_CANDIDATES } from '../../data/seed';
+import { THRESHOLDS } from '../../engine/thresholds';
 import { loadSeed } from './CandidatesScreen';
 import { Icon } from '../icons';
 
@@ -16,6 +19,7 @@ export function BackupScreen() {
       risks: await db.riskEntries.count(),
       feedback: await db.feedback.count(),
       plans: await db.weekendPlans.count(),
+      lastBackup: (await getBackupState(db))?.at,
     }),
     [],
   );
@@ -23,8 +27,7 @@ export function BackupScreen() {
   const [result, setResult] = useState<ValidationResult>();
 
   const doExport = async () => {
-    const backup = await exportData(db);
-    await shareOrDownload(backupFileName(), JSON.stringify(backup, null, 2));
+    if (await saveBackup(db)) reload();
   };
 
   const doImport = async (file: File | undefined) => {
@@ -32,6 +35,8 @@ export function BackupScreen() {
     if (mode === 'replace' && !window.confirm('Alle Daten auf diesem Gerät (Profil, Liste, Risiko, Feedback, Pläne) durch das Backup ersetzen?')) return;
     const r = await importJson(db, await file.text(), mode);
     setResult(r);
+    // After restoring everything from a file, that file is the backup.
+    if (r.ok && r.data.kind === 'backup' && mode === 'replace') await markBackedUp(db);
     if (r.ok) showToast('Import abgeschlossen.');
     reload();
   };
@@ -54,7 +59,11 @@ export function BackupScreen() {
         help={
           <ul>
             <li>
-              <strong>Export:</strong> Profil, Liste, Risiko, Feedback und Pläne als Datei, z. B. nach jedem Wochenende.
+              <strong>Export:</strong> Profil, Liste mit Merkliste, Risiko, Feedback, Pläne und Tourenbuch als Datei. Auf dem iPhone am besten «In Dateien sichern» (iCloud Drive).
+            </li>
+            <li>
+              <strong>Erinnerung:</strong> Die Startseite erinnert ans Sichern, wenn seit dem letzten Backup mehr als {THRESHOLDS.backup.remindAfterDays} Tage
+              vergangen und Einträge dazugekommen sind.
             </li>
             <li>
               <strong>Startliste:</strong> {SEED_CANDIDATES.length} Beispiele (Ski, Skitour, Schneeschuh, Fotospots); bestehende Einträge bleiben. Koordinaten und
@@ -68,6 +77,7 @@ export function BackupScreen() {
         <button type="button" className="btn btn-dark" onClick={() => void doExport()}>
           Backup als JSON speichern
         </button>
+        <span className="tiny muted">{counts?.lastBackup ? `Letztes Backup: ${formatDay(counts.lastBackup)}` : 'Noch kein Backup gemacht.'}</span>
       </Section>
 
       <Section title="Import">

@@ -305,6 +305,14 @@ export const THRESHOLDS = {
     skiDelayMaxMinutes: 60,
   },
 
+  /** Reminder to back up (the data lives only on the device). */
+  backup: {
+    /** Older than this (days) and something changed since: remind. */
+    remindAfterDays: 30,
+    /** «Später»: remind again after this many days. */
+    snoozeDays: 7,
+  },
+
   eveningCheck: {
     /** The plan holds if its score dropped by at most this many points ... */
     maxScoreDrop: 20,
