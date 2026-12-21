@@ -11,8 +11,8 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   photo: 'Fotografie',
 };
 
-export const DAY_LABEL: Record<DayKey, string> = { sat: 'Samstag', sun: 'Sonntag' };
-export const DAY_SHORT: Record<DayKey, string> = { sat: 'Sa', sun: 'So' };
+export const DAY_LABEL: Record<DayKey, string> = { fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag', mon: 'Montag' };
+export const DAY_SHORT: Record<DayKey, string> = { fri: 'Fr', sat: 'Sa', sun: 'So', mon: 'Mo' };
 
 const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 

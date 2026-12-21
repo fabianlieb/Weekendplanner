@@ -1,6 +1,7 @@
 // Read/write helpers on top of the Dexie tables.
 
 import type { Candidate, Feedback, IsoDate, PlanB, Profile, RiskColor, DangerLevel, Suggestion, WeekendInput } from '../engine/types';
+import { withoutExtraDays } from '../engine/holidays';
 import { normalizeProfile } from '../engine/profile';
 import { MANUAL_SOURCE } from '../engine/risk';
 import type { EveningCheckRecord, PlannerDB, StoredRiskEntry, WeekendPlan } from './db';
@@ -53,8 +54,8 @@ export async function getLastInput(db: PlannerDB): Promise<WeekendInput | undefi
 }
 
 export async function saveLastInput(db: PlannerDB, input: WeekendInput): Promise<void> {
-  // The red-tour confirmation is asked every time and never stored.
-  await db.settings.put({ key: LAST_INPUT_KEY, value: { ...input, trainedGroupConfirmed: false } });
+  // The red-tour confirmation is asked every time and never stored; Friday and Monday count for one weekend.
+  await db.settings.put({ key: LAST_INPUT_KEY, value: { ...withoutExtraDays(input), trainedGroupConfirmed: false } });
 }
 
 // ---------------------------------------------------------------------------

@@ -6,10 +6,11 @@ import { evaluateOptions, suggest, type ScoredOption } from '../engine/suggest';
 import { selectPool } from '../engine/pool';
 import { getCandidate, getCatalog } from './catalog';
 import { spotRadar } from '../engine/radar';
-import type { Candidate, DayKey, Exclusion, ExclusionReason, Feedback, IsoDate, PlanB, Profile, StartPoint, Suggestion, WeekendInput } from '../engine/types';
+import type { Candidate, Exclusion, ExclusionReason, Feedback, IsoDate, PlanB, Profile, StartPoint, Suggestion, WeekendInput } from '../engine/types';
 import { PLAN_B_REASON } from '../engine/texts';
 import { THRESHOLDS } from '../engine/thresholds';
 import { computeAstroDay } from '../engine/astro';
+import { fullBudget, lastWeekendDay, publicHoliday, weekendDays, withoutExtraDays } from '../engine/holidays';
 import { addDays, haversineKm, upcomingWeekend, weekday, zurichMinutes, zurichToday } from '../engine/util';
 import type { PlannerDB, WeekendPlan } from './db';
 import { ManualRiskProvider } from './manualRiskProvider';
@@ -154,36 +155,35 @@ async function withTransit(db: PlannerDB, pool: Candidate[], startPoint: StartPo
   });
 }
 
-/** Saturday of the current/upcoming weekend (on Sunday: the day before), the key of a weekend plan. */
+/** Saturday of the current/upcoming weekend (on Sunday: the day before), the key of a weekend plan. A holiday Monday belongs to the weekend before. */
 export function weekendKey(today: IsoDate): IsoDate {
+  if (weekday(today) === 1 && publicHoliday(today)) return addDays(today, -2);
   const w = upcomingWeekend(today);
   return w.sat ?? addDays(w.sun as IsoDate, -1);
 }
 
-/** The days of a weekend (key = its Saturday) that are still ahead on `today`. */
-export function weekendDays(key: IsoDate, today: IsoDate): Partial<Record<DayKey, IsoDate>> {
-  const sun = addDays(key, 1);
-  return { ...(key >= today ? { sat: key } : {}), ...(sun >= today ? { sun } : {}) };
-}
-
-/** Sunday after sunset: the weekend is over. */
-export function weekendOver(now: Date): boolean {
+/** After sunset on the last day (Sunday, or Monday of a long weekend) the weekend is over. */
+export function weekendOver(now: Date, lastDay?: IsoDate): boolean {
   const today = zurichToday(now);
-  return weekday(today) === 0 && zurichMinutes(now, today) >= computeAstroDay(today, THRESHOLDS.time.weekendOverAtSunsetOf).sunset;
+  const last = lastDay ? today === lastDay : weekday(today) === 0;
+  return last && zurichMinutes(now, today) >= computeAstroDay(today, THRESHOLDS.time.weekendOverAtSunsetOf).sunset;
 }
 
 /**
- * Saturday of the weekend the planner works on. Usually the current/upcoming one. On Sunday without
- * an active plan it is the next one once today is over: after sunset, or when nothing fitted for the
+ * Saturday of the weekend the planner works on. Usually the current/upcoming one. On its last day
+ * (Sunday, or Monday of a long weekend) without an active plan it is the next one once today is over: after sunset, or when nothing fitted for the
  * rest of the day (then the next weekend was computed today).
  */
 export async function planningWeekend(db: PlannerDB, now: Date = new Date()): Promise<IsoDate> {
   const today = zurichToday(now);
-  const key = weekendKey(today);
-  if (weekday(today) !== 0) return key;
-  if ((await getWeekendPlan(db, key))?.chosenId) return key;
+  // On Monday the weekend before may still run (public holiday, or a Monday the user has free).
+  const key = weekday(today) === 1 ? addDays(today, -2) : weekendKey(today);
+  const plan = await getWeekendPlan(db, key);
   const next = addDays(key, 7);
-  if (weekendOver(now)) return next;
+  const last = lastWeekendDay(key, plan?.input.budget);
+  if (today > last) return next;
+  if (today < last || plan?.chosenId) return key;
+  if (weekendOver(now, last)) return next;
   return (await getWeekendPlan(db, next))?.computedOn === today ? next : key;
 }
 
@@ -268,13 +268,14 @@ export interface ComputeResult {
 }
 
 /** Thursday: compute 3 suggestions + Plan B and store them for the weekend. */
-export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opts: PlannerOptions = {}): Promise<ComputeResult> {
+export async function computeSuggestions(db: PlannerDB, weekendInput: WeekendInput, opts: PlannerOptions = {}): Promise<ComputeResult> {
   const now = opts.now ?? new Date();
   const today = zurichToday(now);
   const [savedProfile, own, feedback, catalog] = await Promise.all([getProfile(db), listCandidates(db), listFeedback(db), getCatalog(db, opts.catalog)]);
-  const { profile, startPoint } = withTravelMode(withStartPoint(savedProfile, opts.extraStartPoint), input);
   const weekend = opts.weekend ?? (await planningWeekend(db, now));
-  const days = weekendDays(weekend, today);
+  const input: WeekendInput = { ...weekendInput, budget: fullBudget(weekendInput.budget, weekend) };
+  const { profile, startPoint } = withTravelMode(withStartPoint(savedProfile, opts.extraStartPoint), input);
+  const days = weekendDays(weekend, today, input.budget);
   const previousPlan = await getWeekendPlan(db, weekend);
   const run: RoutingRun = { now, date: weekend, ...(opts.routingFetch ? { routingFetch: opts.routingFetch } : {}) };
   const pool = await routedPool(
@@ -347,10 +348,10 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
     ...(opts.extraStartPoint ? { startPoint: opts.extraStartPoint } : {}),
   };
   await saveWeekendPlan(db, plan);
-  // Sunday: nothing fits any more for the rest of the day → plan the next weekend.
+  // Last day: nothing fits any more for the rest of the day → plan the next weekend.
   const nothing = plan.suggestions.length === 0 && !plan.planB && !plan.chosenId;
-  if (nothing && !opts.weekend && weekday(today) === 0 && weekend === weekendKey(today)) {
-    return computeSuggestions(db, input, { ...opts, now, weekend: addDays(weekend, 7) });
+  if (nothing && !opts.weekend && today === lastWeekendDay(weekend, input.budget)) {
+    return computeSuggestions(db, withoutExtraDays(weekendInput), { ...opts, now, weekend: addDays(weekend, 7) });
   }
   return { plan, weather: weatherMeta };
 }
@@ -375,7 +376,7 @@ export function chosenSuggestion(plan: WeekendPlan): Suggestion | undefined {
   return plan.chosen ?? planEntries(plan).find((s) => s.id === plan.chosenId);
 }
 
-/** The weekend plan relevant now: this weekend's (Mon–Sun), on Sunday evening the next one (see planningWeekend). */
+/** The weekend plan relevant now: this weekend's, on the evening of its last day the next one (see planningWeekend). */
 export async function currentWeekendPlan(db: PlannerDB, now: Date = new Date()): Promise<WeekendPlan | undefined> {
   const today = zurichToday(now);
   const key = await planningWeekend(db, now);
@@ -441,7 +442,7 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
   const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
   const slf = slfByCandidate(candidates, slfData, now);
   const found = await discoveryContext(db, candidates, [...own, ...catalog], feedback, slfData.regions, today, plan.weekend);
-  const ctx = { profile, input: plan.input, candidates, riskEntries, weather, today, weekend: weekendDays(plan.weekend, today), feedback, preferences, snow, slf, ...found };
+  const ctx = { profile, input: { ...plan.input, budget: fullBudget(plan.input.budget, plan.weekend) }, candidates, riskEntries, weather, today, weekend: weekendDays(plan.weekend, today, plan.input.budget), feedback, preferences, snow, slf, ...found };
 
   if (hutMode) {
     // The way down is the approach route: its own risk, in case the tour is skipped.
@@ -547,7 +548,7 @@ export async function explainCandidate(db: PlannerDB, candidateId: string, opts:
   const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
   const slf = slfByCandidate([candidate], slfData, now);
   const found = await discoveryContext(db, [candidate], [...own, ...catalog], feedback, slfData.regions, today, plan.weekend);
-  const ev = evaluateOptions({ profile, input: plan.input, candidates: [candidate], riskEntries, weather, today, weekend: weekendDays(plan.weekend, today), feedback, preferences, snow, slf, ...found, nowMinutes: zurichMinutes(now, today) });
+  const ev = evaluateOptions({ profile, input: { ...plan.input, budget: fullBudget(plan.input.budget, plan.weekend) }, candidates: [candidate], riskEntries, weather, today, weekend: weekendDays(plan.weekend, today, plan.input.budget), feedback, preferences, snow, slf, ...found, nowMinutes: zurichMinutes(now, today) });
   const scores = [...plan.suggestions].map((s) => s.score);
   return {
     status: 'evaluated',

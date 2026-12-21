@@ -15,6 +15,7 @@ import { preferenceBonus, type Preferences } from './preferences';
 import { snowTooLow, type SnowObservation } from './snow';
 import type { SlfDanger } from './slf';
 import { grmEntry } from './grm';
+import { DAY_ORDER } from './holidays';
 import { travelFor } from './travel';
 import { weatherSummary } from './weatherSummary';
 import { areaName } from './areas';
@@ -56,7 +57,7 @@ export interface EngineContext {
   today: IsoDate;
   feedback?: readonly Feedback[];
   astro?: AstroFn;
-  /** The days to plan (Saturday key → days); default: the upcoming weekend of `today`. */
+  /** The days to plan (see holidays.ts); default: the upcoming Saturday and Sunday of `today`. */
   weekend?: Partial<Record<DayKey, IsoDate>>;
   /** Restrict to these dates (used by the evening check). */
   onlyDates?: readonly IsoDate[];
@@ -158,7 +159,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
   const startPoint = profile.startPoints.find((s) => s.id === input.startPointId);
   const cap = capacity(profile, input.dayForm, ctx.feedback ?? []);
   const weekend = ctx.weekend ?? upcomingWeekend(ctx.today);
-  const days = (['sat', 'sun'] as DayKey[]).filter((d) => {
+  const days = DAY_ORDER.filter((d) => {
     const date = weekend[d];
     return date !== undefined && (!ctx.onlyDates || ctx.onlyDates.includes(date));
   });
@@ -200,7 +201,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
       for (const slot of slotsFor(c)) {
         const option: Option = { candidate: c, activity, day, date, slot };
         const reasons = [...base];
-        const budget = input.budget[day];
+        const budget = input.budget[day] ?? 'free';
         if (budget === 'free') reasons.push('day_free');
 
         const w = ctx.weather[c.id];

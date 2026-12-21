@@ -26,7 +26,8 @@ export type RiskLevel = 1 | 2 | 3;
 /** European avalanche danger level as published in the SLF bulletin. */
 export type DangerLevel = 1 | 2 | 3 | 4 | 5;
 
-export type DayKey = 'sat' | 'sun';
+/** Friday and Monday only on long weekends (see holidays.ts). */
+export type DayKey = 'fri' | 'sat' | 'sun' | 'mon';
 export type TimeBudget = 'full' | 'half' | 'free';
 export type DayForm = 'easy' | 'normal' | 'strong';
 export type MaxTravelHours = 1 | 2 | 3;
@@ -210,7 +211,8 @@ export interface RiskEntry {
 }
 
 export interface WeekendInput {
-  budget: Record<DayKey, TimeBudget>;
+  /** Friday and Monday: only this weekend's choice; missing = planned on a public holiday (see holidays.ts). */
+  budget: Record<'sat' | 'sun', TimeBudget> & Partial<Record<'fri' | 'mon', TimeBudget>>;
   maxTravelHours: MaxTravelHours;
   startPointId: string;
   /** Car or public transport for this weekend (default: the start point's mode). */

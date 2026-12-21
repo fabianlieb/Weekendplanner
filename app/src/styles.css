@@ -337,10 +337,14 @@ h2 {
 }
 
 .choice-label {
-  width: 72px;
+  width: 78px;
   flex: none;
   font-size: 14px;
   font-weight: 500;
+}
+.choice-note {
+  display: block;
+  font-weight: 400;
 }
 
 /* --- Forms ---------------------------------------------------------------- */

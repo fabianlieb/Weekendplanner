@@ -4,15 +4,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getDb, type WeekendPlan } from '../../data/db';
-import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint, weekendDays, weekendKey, weekendOver } from '../../data/planner';
+import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint, weekendKey, weekendOver } from '../../data/planner';
 import { getCatalog } from '../../data/catalog';
 import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, reopenPlan, saveLastInput } from '../../data/repositories';
 import { planDays } from '../format';
 import { suggestionTitle } from '../title';
 import { asksTrainedGroup } from '../../engine/profile';
-import { TRAINED_GROUP_QUESTION, shortDate } from '../../engine/texts';
-import type { Candidate, DayForm, MaxTravelHours, Profile, TimeBudget, TravelMode, WeekendInput } from '../../engine/types';
-import { addDays, weekday, zurichHour, zurichMinutes, zurichToday } from '../../engine/util';
+import { DAY_ORDER, dayDate, fullBudget, lastWeekendDay, publicHoliday, weekendDays } from '../../engine/holidays';
+import { DAY_LABEL, DAY_SHORT, TRAINED_GROUP_QUESTION, shortDate } from '../../engine/texts';
+import type { Candidate, DayForm, DayKey, MaxTravelHours, Profile, TimeBudget, TravelMode, WeekendInput } from '../../engine/types';
+import { weekday, zurichHour, zurichMinutes, zurichToday } from '../../engine/util';
 import { Choice, Notice, PageHead, Section } from '../components';
 import { formatClock } from '../format';
 import { BUDGET_LABEL, DAY_FORM_LABEL } from '../labels';
@@ -41,13 +42,15 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const thisWeekend = weekendKey(today);
   const [data, setData] = useState<Loaded>();
   const [plan, setPlan] = useState<WeekendPlan>();
-  /** On Sunday evening the screen shows the next weekend; this one stays for its ticked-off tours. */
+  /** On the evening of the last day the screen shows the next weekend; this one stays for its ticked-off tours. */
   const [past, setPast] = useState<WeekendPlan>();
-  const weekend = weekendDays(plan?.weekend ?? thisWeekend, today);
+  const sat = plan?.weekend ?? thisWeekend;
   const nextWeekend = !!plan && plan.weekend > thisWeekend;
   const [input, setInput] = useState<WeekendInput>();
   const [trained, setTrained] = useState<boolean>();
   const [panel, setPanel] = useState(false);
+  /** Friday and Monday in the settings of an ordinary weekend: only when asked for. */
+  const [longer, setLonger] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
@@ -72,7 +75,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       );
       await saveLastInput(db, inp);
       setPlan(res.plan);
-      setPast(res.plan.weekend !== thisWeekend ? await getWeekendPlan(db, thisWeekend) : undefined);
+      setPast(res.plan.weekend > thisWeekend ? await getWeekendPlan(db, thisWeekend) : undefined);
       setPanel(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -85,7 +88,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const reload = async (): Promise<WeekendPlan | undefined> => {
     const p = await currentWeekendPlan(db);
     setPlan(p);
-    setPast(p && p.weekend !== thisWeekend ? await getWeekendPlan(db, thisWeekend) : undefined);
+    setPast(p && p.weekend > thisWeekend ? await getWeekendPlan(db, thisWeekend) : undefined);
     return p;
   };
   /** After the active plan ended: the rest of the weekend (or the next one) may need suggestions. */
@@ -101,18 +104,27 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       const [profile, last, own, catalog, existing] = await Promise.all([getProfile(db), getLastInput(db), listCandidates(db), getCatalog(db), currentWeekendPlan(db)]);
       // Own list + catalogue, for lookups (plan card, colours, radar). The planner preselects its pool itself.
       const candidates = [...own, ...catalog];
-      // Feedback prompt: Sunday evening to Wednesday, if last weekend had a chosen plan without feedback.
+      // Feedback prompt: from the evening of the last day (Sunday, or Monday of a long weekend) to Wednesday,
+      // if last weekend had a chosen plan without feedback.
       const fbWeekend = feedbackWeekend(today);
-      const wd = weekday(today);
-      const fbTime = (wd === 0 && (hour >= 17 || weekendOver(new Date()))) || (wd >= 1 && wd <= 3);
+      const lastDay = lastWeekendDay(fbWeekend, existing?.weekend === fbWeekend ? existing.input.budget : undefined);
+      const fbTime = (today === lastDay && (hour >= 17 || weekendOver(new Date(), lastDay))) || (today > lastDay && weekday(today) >= 1 && weekday(today) <= 3);
       const fbPlan = fbTime ? await getWeekendPlan(db, fbWeekend) : undefined;
       const feedbackDue = (fbPlan?.chosenId || fbPlan?.completed?.length) && !(await db.feedback.get(fbWeekend)) ? fbWeekend : undefined;
       setData({ profile, candidates, ...(feedbackDue ? { feedbackDue } : {}) });
       const choice = last && (last.startPointId === HERE || profile.startPoints.some((s) => s.id === last.startPointId)) ? last.startPointId : HERE;
-      const inp: WeekendInput = { ...DEFAULT_INPUT, ...(last ?? {}), startPointId: choice, trainedGroupConfirmed: false };
+      // Friday and Monday: the choice made for this weekend (kept with its plan).
+      const { fri, mon } = existing?.input.budget ?? {};
+      const inp: WeekendInput = {
+        ...DEFAULT_INPUT,
+        ...(last ?? {}),
+        budget: { ...(last ?? DEFAULT_INPUT).budget, ...(fri ? { fri } : {}), ...(mon ? { mon } : {}) },
+        startPointId: choice,
+        trainedGroupConfirmed: false,
+      };
       setInput(inp);
       setPlan(existing);
-      if (existing && existing.weekend !== thisWeekend) setPast(await getWeekendPlan(db, thisWeekend));
+      if (existing && existing.weekend > thisWeekend) setPast(await getWeekendPlan(db, thisWeekend));
       if (candidates.length > 0 && needsAutoCompute(existing, today, hour, zurichMinutes(new Date(), today))) await compute(inp, profile);
     })();
     // runs once on open
@@ -124,14 +136,24 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   /** Weekend choice, else the start point's usual mode, else car. */
   const modeOf = (inp: WeekendInput): TravelMode =>
     inp.travelMode ?? profile.travelMode ?? profile.startPoints.find((s) => s.id === inp.startPointId)?.mode ?? 'car';
-  const nothingPlanned = (!weekend.sat || input.budget.sat === 'free') && input.budget.sun === 'free';
+  const budget = fullBudget(input.budget, sat);
+  const holiday = (d: DayKey) => publicHoliday(dayDate(sat, d));
+  const extraDay = (d: DayKey) => d === 'fri' || d === 'mon';
+  /** Days in the settings: Saturday and Sunday, Friday and Monday on a holiday, when planned or when asked for. */
+  const panelDays = DAY_ORDER.filter((d) => dayDate(sat, d) >= today && (!extraDay(d) || longer || holiday(d) || budget[d] !== 'free'));
+  const canExtend = !longer && DAY_ORDER.some((d) => extraDay(d) && dayDate(sat, d) >= today && !panelDays.includes(d));
+  const nothingPlanned = panelDays.every((d) => budget[d] === 'free');
   const help = (
     <>
       <p>Drei Vorschläge und ein Plan B fürs Wochenende, nach Wetter, Lawinenrisiko, Schnee, Licht und deinem Profil.</p>
       <ul>
         <li>
-          <strong>Aktualisieren:</strong> automatisch jeden Morgen und – ohne gewählten Plan – sobald ein Vorschlag vorbei ist. Am Sonntag ab Sonnenuntergang
-          kommt das nächste Wochenende.
+          <strong>Aktualisieren:</strong> automatisch jeden Morgen und – ohne gewählten Plan – sobald ein Vorschlag vorbei ist. Am letzten Tag ab
+          Sonnenuntergang kommt das nächste Wochenende.
+        </li>
+        <li>
+          <strong>Verlängertes Wochenende:</strong> Feiertage am Freitag oder Montag plant die App mit. Einen freien Freitag oder Montag nimmst du unter «Anpassen»
+          dazu.
         </li>
         <li>
           <strong>Plan wählen:</strong> im Vorschlag. Danach prüfen Vorabend- und Morgen-Check, ob er noch hält.
@@ -164,9 +186,10 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const planInput = plan?.input ?? input;
   const startName =
     plan?.startPoint?.name ?? profile.startPoints.find((s) => s.id === planInput.startPointId)?.name ?? (input.startPointId === HERE ? 'Standort' : '–');
+  const planBudget = fullBudget(planInput.budget, sat);
+  const planDaysAhead = weekendDays(sat, today, planInput.budget);
   const settings = [
-    ...(weekend.sat ? [`Sa ${BUDGET_SHORT[planInput.budget.sat]}`] : []),
-    `So ${BUDGET_SHORT[planInput.budget.sun]}`,
+    ...DAY_ORDER.filter((d) => planDaysAhead[d]).map((d) => `${DAY_SHORT[d]} ${BUDGET_SHORT[planBudget[d]]}`),
     `${planInput.maxTravelHours} h ${modeOf(planInput) === 'transit' ? 'ÖV' : 'Auto'}`,
     DAY_FORM_LABEL[planInput.dayForm],
     startName,
@@ -227,32 +250,28 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       {panel && (
         <div className="panel stack">
           <Section title="Zeitbudget">
-            {weekend.sat && (
-              <div className="row">
-                <span className="choice-label">Samstag</span>
+            {panelDays.map((d) => (
+              <div key={d} className="row">
+                <span className="choice-label">
+                  {DAY_LABEL[d]}
+                  {holiday(d) && <span className="tiny muted choice-note">{holiday(d)}</span>}
+                </span>
                 <div className="grow">
                   <Choice<TimeBudget>
                     className="compact"
-                    label="Zeitbudget Samstag"
+                    label={`Zeitbudget ${DAY_LABEL[d]}`}
                     options={BUDGETS.map((b) => ({ value: b, label: BUDGET_LABEL[b] }))}
-                    value={input.budget.sat}
-                    onChange={(sat) => set({ budget: { ...input.budget, sat } })}
+                    value={budget[d]}
+                    onChange={(v) => set({ budget: { ...input.budget, [d]: v } })}
                   />
                 </div>
               </div>
+            ))}
+            {canExtend && (
+              <button type="button" className="link-quiet" onClick={() => setLonger(true)}>
+                Freitag oder Montag dazunehmen
+              </button>
             )}
-            <div className="row">
-              <span className="choice-label">Sonntag</span>
-              <div className="grow">
-                <Choice<TimeBudget>
-                  className="compact"
-                  label="Zeitbudget Sonntag"
-                  options={BUDGETS.map((b) => ({ value: b, label: BUDGET_LABEL[b] }))}
-                  value={input.budget.sun}
-                  onChange={(sun) => set({ budget: { ...input.budget, sun } })}
-                />
-              </div>
-            </div>
           </Section>
           <Section title="Anreise">
             <Choice<TravelMode>
@@ -301,7 +320,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
           <button type="button" className="btn btn-primary" disabled={busy || nothingPlanned} onClick={() => void compute(input, profile)}>
             {busy ? 'Wetter wird geladen …' : 'Neu vorschlagen'}
           </button>
-          {nothingPlanned && <span className="tiny muted">Beide Tage sind frei – keine Vorschläge nötig.</span>}
+          {nothingPlanned && <span className="tiny muted">Alle Tage sind frei – keine Vorschläge nötig.</span>}
         </div>
       )}
 
@@ -312,9 +331,10 @@ export function WeekendView(_props: { params: Record<string, string> }) {
         </div>
       )}
 
-      {nextWeekend && weekday(today) === 0 && (
+      {nextWeekend && weekday(today) <= 1 && (
         <span className="small muted">
-          Heute geht nichts mehr – Vorschläge fürs nächste Wochenende, {shortDate(plan.weekend)} und {shortDate(addDays(plan.weekend, 1))}.
+          Heute geht nichts mehr – Vorschläge fürs nächste Wochenende, {shortDate(Object.values(planDaysAhead)[0] ?? plan.weekend)} bis{' '}
+          {shortDate(lastWeekendDay(plan.weekend, plan.input.budget))}.
         </span>
       )}
       {plan && <SuggestionList plan={plan} />}

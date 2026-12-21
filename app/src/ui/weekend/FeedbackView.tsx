@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getDb } from '../../data/db';
 import { chosenSuggestion, feedbackWeekend } from '../../data/planner';
 import { getWeekendPlan, saveFeedback } from '../../data/repositories';
+import { lastWeekendDay, weekendDays } from '../../engine/holidays';
 import { shortDate } from '../../engine/texts';
 import type { Feedback, Strictness, SuggestionRating } from '../../engine/types';
 import { DAY_SHORT } from '../../engine/texts';
@@ -65,15 +66,17 @@ export function FeedbackView() {
     navigate('stats');
   };
 
+  const budget = data.plan?.input.budget;
+  const first = (budget && weekendDays(weekend, addDays(weekend, -1), budget).fri) ?? weekend;
   return (
     <>
       <button type="button" className="back-link" onClick={() => navigate('thursday')}>
         <Icon name="back" size={16} /> Wochenende
       </button>
       <PageHead
-        overline="Sonntagabend · Feedback"
+        overline="Feedback"
         title="Wie war dein Wochenende?"
-        lead={`Wochenende ${shortDate(weekend)} – ${shortDate(addDays(weekend, 1))}${chosen ? ` · Plan: ${chosen.activityLabel} ${chosen.candidateName}` : ''}`}
+        lead={`Wochenende ${shortDate(first)} – ${shortDate(lastWeekendDay(weekend, budget))}${chosen ? ` · Plan: ${chosen.activityLabel} ${chosen.candidateName}` : ''}`}
       />
       {data.existing && <span className="tiny muted">Schon erfasst – du kannst es hier ändern.</span>}
 

@@ -359,6 +359,55 @@ describe('planner (storage + weather + engine)', () => {
     });
   });
 
+  describe('long weekends', () => {
+    const fetchFrom = (start: string) => fakeFetch({ start, days: 14, primaryHours: 24 * 14 });
+    const at = (iso: string) => new Date(iso);
+
+    it('Christmas on a Friday is planned, with the day in the stored budget', async () => {
+      await seed();
+      const { plan } = await computeSuggestions(db, input, { now: at('2026-12-22T17:00:00Z'), fetchFn: fetchFrom('2026-12-19'), catalog: [] });
+      expect(plan.weekend).toBe('2026-12-26');
+      expect(plan.input.budget).toMatchObject({ fri: 'full', mon: 'free' });
+      const { plan: onlyFriday } = await computeSuggestions(
+        db,
+        { ...input, budget: { sat: 'free', sun: 'free' } },
+        { now: at('2026-12-22T17:00:00Z'), fetchFn: fetchFrom('2026-12-19'), catalog: [] },
+      );
+      expect(onlyFriday.suggestions.length).toBeGreaterThan(0);
+      expect(onlyFriday.suggestions.every((s) => s.day === 'fri' && s.date === '2026-12-25')).toBe(true);
+    });
+
+    it('a chosen Friday plan passes the evening check on Thursday', async () => {
+      await seed();
+      const now = at('2026-12-22T17:00:00Z');
+      const { plan } = await computeSuggestions(db, { ...input, budget: { sat: 'free', sun: 'free' } }, { now, fetchFn: fetchFrom('2026-12-19'), catalog: [] });
+      const s = plan.suggestions.find((x) => !x.avalancheDependent)!;
+      await choosePlan(db, plan.weekend, s.id);
+      const r = await runEveningCheck(db, { now: at('2026-12-24T17:00:00Z'), fetchFn: fetchFrom('2026-12-21'), catalog: [] });
+      expect(r.status).toBe('checked');
+      if (r.status === 'checked') expect(r.result.status).toBe('holds');
+    });
+
+    it('Easter Monday belongs to the weekend before, until sunset', async () => {
+      await seed();
+      expect(weekendKey('2027-03-29')).toBe('2027-03-27');
+      expect(await planningWeekend(db, at('2027-03-28T18:00:00Z'))).toBe('2027-03-27'); // Sunday evening: Monday is still ahead
+      expect(await planningWeekend(db, at('2027-03-29T07:00:00Z'))).toBe('2027-03-27');
+      expect(await planningWeekend(db, at('2027-03-29T19:00:00Z'))).toBe('2027-04-03');
+      expect(await planningWeekend(db, at('2027-04-05T07:00:00Z'))).toBe('2027-04-10'); // an ordinary Monday
+    });
+
+    it('a free Monday counts for this weekend only and is not kept in the settings', async () => {
+      await seed();
+      const withMonday = { ...input, budget: { ...input.budget, mon: 'full' as const } };
+      const { plan } = await computeSuggestions(db, withMonday, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] });
+      expect(plan.input.budget.mon).toBe('full');
+      expect(await planningWeekend(db, at('2026-12-07T08:00:00Z'))).toBe('2026-12-05');
+      await saveLastInput(db, withMonday);
+      expect((await getLastInput(db))?.budget).toEqual({ sat: 'full', sun: 'full' });
+    });
+  });
+
   describe('Sunday: once today is over, the next weekend', () => {
     // Sunday 2026-12-06; sunset in the centre of Switzerland about 16:35
     const SUN_EVENING = new Date('2026-12-06T17:00:00Z'); // 18:00
