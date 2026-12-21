@@ -142,7 +142,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
   const extraDay = (d: DayKey) => d === 'fri' || d === 'mon';
   /** Days in the settings: Saturday and Sunday, Friday and Monday on a holiday, when planned or when asked for. */
   const panelDays = DAY_ORDER.filter((d) => dayDate(sat, d) >= today && (!extraDay(d) || longer || holiday(d) || budget[d] !== 'free'));
-  const canExtend = !longer && DAY_ORDER.some((d) => extraDay(d) && dayDate(sat, d) >= today && !panelDays.includes(d));
+  const missingDays = DAY_ORDER.filter((d) => extraDay(d) && dayDate(sat, d) >= today && !panelDays.includes(d));
   const nothingPlanned = panelDays.every((d) => budget[d] === 'free');
   const help = (
     <>
@@ -268,9 +268,9 @@ export function WeekendView(_props: { params: Record<string, string> }) {
                 </div>
               </div>
             ))}
-            {canExtend && (
+            {missingDays.length > 0 && (
               <button type="button" className="link-quiet" onClick={() => setLonger(true)}>
-                Freitag oder Montag dazunehmen
+                {missingDays.map((d) => DAY_LABEL[d]).join(' oder ')} dazunehmen
               </button>
             )}
           </Section>
