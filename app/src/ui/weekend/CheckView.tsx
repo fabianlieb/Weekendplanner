@@ -1,7 +1,8 @@
 import { getDb } from '../../data/db';
 import { adoptAlternative, runEveningCheck, type EveningCheckOutcome } from '../../data/planner';
+import type { WeatherMeta } from '../../data/weatherService';
 import type { ReactNode } from 'react';
-import { CHECK_HOLDS, CHECK_NAME, CHECK_REASON, CHECK_SWITCH, DAY_LABEL, HUT_CHECK, shortDate } from '../../engine/texts';
+import { CHECK_HOLDS, CHECK_NAME, CHECK_NO_WEATHER, CHECK_REASON, CHECK_SWITCH, DAY_LABEL, HUT_CHECK, shortDate } from '../../engine/texts';
 import type { Suggestion } from '../../engine/types';
 import { formatTime, zurichToday } from '../../engine/util';
 import { Notice, PageHead, showToast, useAsync } from '../components';
@@ -19,7 +20,7 @@ export function CheckView() {
   const today = zurichToday();
   const { data: outcome, loading, reload } = useAsync(() => runEveningCheck(db), []);
   // On the day of the plan itself it is the morning check; for a two-day plan from Saturday evening the Sonntags-Check.
-  const hut = outcome?.status === 'hut';
+  const hut = outcome?.status === 'hut' || (outcome?.status === 'no_weather' && outcome.hut);
   const morning = !hut && !!outcome && 'chosen' in outcome && outcome.chosen?.date === today;
 
   const head = (
@@ -83,15 +84,32 @@ export function CheckView() {
     );
   }
 
+  if (outcome.status === 'no_weather') {
+    return (
+      <>
+        {head}
+        <h2 className="verdict switch">{CHECK_NO_WEATHER}</h2>
+        <span className="small">
+          <strong>{suggestionTitle(outcome.chosen)}</strong> ({DAY_LABEL[outcome.chosen.day]}) –{' '}
+          {outcome.weatherAt ? `die letzte Prognose ist von ${formatClock(outcome.weatherAt)} und damit zu alt.` : 'es ist keine Prognose geladen.'} Ohne aktuelles Wetter sagt die
+          App nicht, ob der Plan hält.
+        </span>
+        {outcome.error && <Notice tone="warn">{outcome.error}</Notice>}
+        <button type="button" className="btn btn-primary" onClick={reload}>
+          Neu prüfen
+        </button>
+        <button type="button" className="btn" onClick={() => navigate('detail', { id: outcome.chosen.id })}>
+          Plan öffnen <Icon name="next" size={16} />
+        </button>
+      </>
+    );
+  }
+
   if (outcome.status === 'hut') return <HutCheckView head={head} outcome={outcome} reload={reload} />;
 
   const { chosen, result, weather, plan } = outcome;
   const riskMissing = result.status === 'switch' && result.reason === CHECK_REASON.riskMissing;
-  const weatherNote = weather.error ? (
-    <Notice tone="warn">
-      {weather.fetchedAt ? `Offline: Wetter vom ${formatClock(weather.fetchedAt)}.` : 'Keine aktuellen Wetterdaten.'} ({weather.error})
-    </Notice>
-  ) : null;
+  const weatherNote = <WeatherNote weather={weather} />;
 
   if (result.status === 'holds') {
     const p = result.plan;
@@ -168,14 +186,20 @@ export function CheckView() {
   );
 }
 
+/** Not everything could be loaded anew (the plan's own forecast is current, see runEveningCheck). */
+function WeatherNote({ weather }: { weather: WeatherMeta }) {
+  if (!weather.error) return null;
+  return (
+    <Notice tone="warn">
+      {weather.fetchedAt ? `Teilweise mit gespeichertem Wetter gerechnet (ältestes von ${formatClock(weather.fetchedAt)}).` : 'Keine aktuellen Wetterdaten.'} {weather.error}
+    </Notice>
+  );
+}
+
 /** Sonntags-Check of a two-day plan: the tour holds, or skip it (and how the way down looks). */
 function HutCheckView({ head, outcome, reload }: { head: ReactNode; outcome: Extract<EveningCheckOutcome, { status: 'hut' }>; reload: () => void }) {
   const { chosen, result, weather } = outcome;
-  const weatherNote = weather.error ? (
-    <Notice tone="warn">
-      {weather.fetchedAt ? `Offline: Wetter vom ${formatClock(weather.fetchedAt)}.` : 'Keine aktuellen Wetterdaten.'} ({weather.error})
-    </Notice>
-  ) : null;
+  const weatherNote = <WeatherNote weather={weather} />;
   const start = chosen.schedule.find((i) => i.time >= 24 * 60 && i.kind === 'ascent') ?? chosen.schedule.find((i) => i.time >= 24 * 60 && i.kind === 'descent');
   if (result.status === 'holds') {
     return (

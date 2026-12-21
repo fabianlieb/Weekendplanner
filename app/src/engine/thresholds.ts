@@ -312,6 +312,8 @@ export const THRESHOLDS = {
     minConditionScore: 40,
     /** Two-day plans: from this hour on Saturday (bulletin for Sunday at 17:00) the check is about Sunday. */
     hutCheckFromHour: 16,
+    /** The forecast for the plan's place may be at most this old; older = no verdict (fail closed). */
+    maxWeatherAgeHours: 3,
   },
 
   /** Getting to a photo spot (see photoAccess.ts). */

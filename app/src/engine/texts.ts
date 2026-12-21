@@ -175,6 +175,8 @@ export const CHECK_REASON = {
 } as const;
 
 export const CHECK_HOLDS = 'Plan steht.';
+/** No current forecast: no verdict. */
+export const CHECK_NO_WEATHER = 'Check nicht möglich';
 export const CHECK_NAME = { evening: 'Vorabend-Check', morning: 'Morgen-Check', hut: 'Sonntags-Check' } as const;
 export const HUT_CHECK = {
   holds: 'Tour am Sonntag passt.',

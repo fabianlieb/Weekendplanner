@@ -65,6 +65,9 @@ export interface LocationResponse {
   hourly: { time: string[] } & Record<string, (number | null)[] | string[]>;
 }
 
+/** The free service allows a limited number of requests per minute, hour and day. */
+export const LIMIT_MESSAGE = 'Der Wetterdienst nimmt gerade keine weiteren Abfragen an. Versuch es in ein paar Minuten nochmals.';
+
 export class OpenMeteoError extends Error {
   constructor(message: string, readonly status?: number) {
     super(message);
@@ -157,6 +160,7 @@ export async function fetchForecast(points: readonly GeoPoint[], fetchFn: FetchF
     }
     const body = (await res.json().catch(() => undefined)) as unknown;
     if (!res.ok) {
+      if (res.status === 429) throw new OpenMeteoError(LIMIT_MESSAGE, 429);
       const reason = body && typeof body === 'object' && 'reason' in body ? String((body as { reason: unknown }).reason) : `HTTP ${res.status}`;
       throw new OpenMeteoError(`Open-Meteo: ${reason}`, res.status);
     }

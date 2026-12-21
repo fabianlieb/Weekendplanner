@@ -15,7 +15,7 @@ import type { PlannerDB, WeekendPlan } from './db';
 import { ManualRiskProvider } from './manualRiskProvider';
 import { addEveningCheck, getProfile, getWeekendPlan, listCandidates, listFeedback, listWeekendPlans, planEntries, saveWeekendPlan } from './repositories';
 import { learnPreferences, type Preferences } from '../engine/preferences';
-import { loadWeather, type WeatherLoadOptions, type WeatherLoadResult } from './weatherService';
+import { loadWeather, type WeatherLoadOptions, type WeatherMeta } from './weatherService';
 import { attachRoutedTravel, type RoutingFetch } from './routing';
 import { travelFor, type TravelTime } from '../engine/travel';
 import { loadSnow, snowByCandidate } from './snow';
@@ -264,7 +264,7 @@ export async function discoveryContext(
 
 export interface ComputeResult {
   plan: WeekendPlan;
-  weather: Omit<WeatherLoadResult, 'weather'>;
+  weather: WeatherMeta;
 }
 
 /** Thursday: compute 3 suggestions + Plan B and store them for the weekend. */
@@ -292,7 +292,7 @@ export async function computeSuggestions(db: PlannerDB, input: WeekendInput, opt
     run,
   );
   const riskEntries = await new ManualRiskProvider(db).getEntries(pool.map((c) => c.id));
-  const { weather, ...weatherMeta } = await loadWeather(db, pool, { ...opts, now });
+  const { weather, loadedAt: _loadedAt, ...weatherMeta } = await loadWeather(db, pool, { ...opts, now });
 
   // Public transport: first evaluate with estimates, then look up real connections for the
   // places that can be suggested (best first) and evaluate again.
@@ -387,14 +387,18 @@ export type EveningCheckOutcome =
   | { status: 'no_plan' }
   | { status: 'no_choice'; plan: WeekendPlan }
   | { status: 'past'; plan: WeekendPlan; chosen: Suggestion }
-  | { status: 'checked'; plan: WeekendPlan; chosen: Suggestion; result: CheckResult; weather: Omit<WeatherLoadResult, 'weather'> }
-  | { status: 'hut'; plan: WeekendPlan; chosen: Suggestion; result: HutCheckResult; weather: Omit<WeatherLoadResult, 'weather'> };
+  /** Without a current forecast there is no verdict (and no check is stored), unless the risk alone already says no. */
+  | { status: 'no_weather'; plan: WeekendPlan; chosen: Suggestion; hut: boolean; weatherAt?: string; error?: string }
+  | { status: 'checked'; plan: WeekendPlan; chosen: Suggestion; result: CheckResult; weather: WeatherMeta }
+  | { status: 'hut'; plan: WeekendPlan; chosen: Suggestion; result: HutCheckResult; weather: WeatherMeta };
 
 /** Two-day plan: Saturday from the hut-check hour and Sunday are about the tour from the hut. */
 export function isHutCheckTime(chosen: Pick<Suggestion, 'date' | 'overnight'>, today: IsoDate, minutes: number): boolean {
   if (!chosen.overnight) return false;
   return today === chosen.overnight.returnDate || (today === chosen.date && minutes >= THRESHOLDS.eveningCheck.hutCheckFromHour * 60);
 }
+
+const isRiskReason = (code: string): boolean => code.startsWith('risk_');
 
 /** Evening check: fresh weather, today's risk entries, chosen plan vs. Plan B. */
 export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}): Promise<EveningCheckOutcome> {
@@ -427,7 +431,11 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
   );
   const candidates = await withTransit(db, pool, startPoint, [chosen.candidateId, ...(plan.planB ? [plan.planB.candidateId] : [])], run);
   const riskEntries = await new ManualRiskProvider(db).getEntries(candidates.map((c) => c.id));
-  const { weather, ...weatherMeta } = await loadWeather(db, candidates, { forceRefresh: true, ...opts, now });
+  // The plan itself always gets a new forecast; for the many alternatives a recent one is enough.
+  const { weather, loadedAt, ...weatherMeta } = await loadWeather(db, candidates, { ...opts, refreshFirst: [chosen.candidateId, ...(plan.planB ? [plan.planB.candidateId] : [])], now });
+  const weatherAt = loadedAt[chosen.candidateId];
+  const weatherTooOld = !weatherAt || now.getTime() - Date.parse(weatherAt) > THRESHOLDS.eveningCheck.maxWeatherAgeHours * 3600000;
+  const noVerdict = (): EveningCheckOutcome => ({ status: 'no_weather', plan, chosen, hut: hutMode, ...(weatherAt ? { weatherAt } : {}), ...(weatherMeta.error ? { error: weatherMeta.error } : {}) });
   const preferences = await loadPreferences(db, feedback, plan.weekend);
   const snow = snowByCandidate(candidates, await loadSnow(db, opts.snowFetch), today);
   const slfData = await loadSlf(db, { now, ...(opts.slfFetch ? { fetchFn: opts.slfFetch } : {}) });
@@ -442,6 +450,7 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
     const approachSlf = approach ? slfByCandidate([approach], slfData, now) : {};
     const approachRisk = approach ? await new ManualRiskProvider(db).getEntries([approach.id]) : [];
     const result = hutCheck({ ...ctx, riskEntries: [...riskEntries, ...approachRisk], slf: { ...slf, ...approachSlf } }, chosen, approach);
+    if (weatherTooOld && !(result.status === 'skip_tour' && isRiskReason(result.reasonCode))) return noVerdict();
     await addEveningCheck(db, plan.weekend, {
       checkedAt: now.toISOString(),
       date: today,
@@ -455,6 +464,7 @@ export async function runEveningCheck(db: PlannerDB, opts: PlannerOptions = {}):
   const planB = plan.planB && plan.planB.id !== chosen.id ? plan.planB : undefined;
   // On the day itself (morning check) an alternative must still be reachable from now on.
   const result = eveningCheck(ctx, chosen, planB, chosen.date === today ? { notBefore: zurichMinutes(now, today) } : {});
+  if (weatherTooOld && !(result.status === 'switch' && isRiskReason(result.reasonCode))) return noVerdict();
 
   await addEveningCheck(db, plan.weekend, {
     checkedAt: now.toISOString(),

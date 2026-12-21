@@ -19,13 +19,18 @@ export interface WeatherLoadResult {
   /** True if at least some data comes from an old cache because the request failed. */
   fromStaleCache: boolean;
   error?: string;
+  /** Per candidate: when its forecast was loaded (the older of its two points). Missing = no forecast. */
+  loadedAt: Record<string, string>;
 }
+
+/** What is kept with a result: without the forecasts themselves. */
+export type WeatherMeta = Omit<WeatherLoadResult, 'weather' | 'loadedAt'>;
 
 export interface WeatherLoadOptions {
   now?: Date;
   fetchFn?: FetchFn;
-  /** Ignore the cache age and request new data (e.g. evening check). */
-  forceRefresh?: boolean;
+  /** Ignore the cache age for these candidates and load them first (evening check: the plan itself). */
+  refreshFirst?: readonly string[];
 }
 
 export async function loadWeather(db: PlannerDB, candidates: readonly Candidate[], opts: WeatherLoadOptions = {}): Promise<WeatherLoadResult> {
@@ -43,11 +48,15 @@ export async function loadWeather(db: PlannerDB, candidates: readonly Candidate[
 
   const maxAge = CACHE_MAX_AGE_MINUTES * 60000;
   const isFresh = (r: WeatherCacheRow | undefined) => !!r && now.getTime() - Date.parse(r.fetchedAt) < maxAge;
-  const toFetch = opts.forceRefresh ? keys : keys.filter((k) => !isFresh(cached.get(k)));
+  const first = new Set(opts.refreshFirst ?? []);
+  const firstKeys = [...new Set(candidates.filter((c) => c.active && first.has(c.id)).flatMap((c) => [pointKey(c.valley), pointKey(c.summit)]))];
+  const rest = keys.filter((k) => !firstKeys.includes(k) && !isFresh(cached.get(k)));
 
   let error: string | undefined;
   let fromStaleCache = false;
-  if (toFetch.length > 0) {
+  // Separate requests, so the plan's own forecast is there even if the many others hit the service's limit.
+  for (const toFetch of [firstKeys, rest]) {
+    if (toFetch.length === 0) continue;
     try {
       const days = await fetchForecast(
         toFetch.map((k) => points.get(k) as GeoPoint),
@@ -59,7 +68,7 @@ export async function loadWeather(db: PlannerDB, candidates: readonly Candidate[
       for (const r of rows) cached.set(r.key, r);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
-      fromStaleCache = toFetch.some((k) => cached.has(k));
+      fromStaleCache ||= toFetch.some((k) => cached.has(k));
     }
   }
 
@@ -68,14 +77,14 @@ export async function loadWeather(db: PlannerDB, candidates: readonly Candidate[
 
   const daysFor = (p: GeoPoint): Record<IsoDate, PointDayWeather> => cached.get(pointKey(p))?.days ?? {};
   const weather: Record<string, CandidateWeather> = {};
+  const loadedAt: Record<string, string> = {};
   let oldest: string | undefined;
   for (const c of candidates) {
     if (!c.active) continue;
     weather[c.id] = { valley: daysFor(c.valley), summit: daysFor(c.summit) };
-    for (const p of [c.valley, c.summit]) {
-      const at = cached.get(pointKey(p))?.fetchedAt;
-      if (at && (!oldest || at < oldest)) oldest = at;
-    }
+    const at = [c.valley, c.summit].map((p) => cached.get(pointKey(p))?.fetchedAt);
+    if (at[0] && at[1]) loadedAt[c.id] = at[0] < at[1] ? at[0] : at[1];
+    for (const t of at) if (t && (!oldest || t < oldest)) oldest = t;
   }
-  return { weather, ...(oldest ? { fetchedAt: oldest } : {}), fromStaleCache, ...(error ? { error } : {}) };
+  return { weather, loadedAt, ...(oldest ? { fetchedAt: oldest } : {}), fromStaleCache, ...(error ? { error } : {}) };
 }

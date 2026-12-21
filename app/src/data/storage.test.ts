@@ -308,6 +308,57 @@ describe('planner (storage + weather + engine)', () => {
     expect((await db.weekendPlans.get(plan.weekend))?.checks).toHaveLength(2);
   });
 
+  describe('evening check without a current forecast', () => {
+    const offline = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    async function chooseTour() {
+      await seed();
+      const { plan } = await computeSuggestions(db, input, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [] });
+      const tour = plan.suggestions.find((s) => s.avalancheDependent)!;
+      await choosePlan(db, plan.weekend, tour.id);
+      return { plan, tour };
+    }
+    const fridayColours = async () => {
+      for (const r of freshRisks('2026-12-04')) await setRisk(db, r.candidateId, r.date, r.color, r.dangerLevel, FRIDAY);
+    };
+
+    it("yesterday's forecast gives no verdict and no stored check", async () => {
+      const { plan } = await chooseTour();
+      await fridayColours();
+      const r = await runEveningCheck(db, { now: FRIDAY, fetchFn: offline, catalog: [] });
+      expect(r).toMatchObject({ status: 'no_weather', hut: false, weatherAt: THURSDAY.toISOString() });
+      expect((await db.weekendPlans.get(plan.weekend))?.checks).toHaveLength(0);
+    });
+
+    it('a risk reason still says no', async () => {
+      await chooseTour(); // no colours from Friday
+      const r = await runEveningCheck(db, { now: FRIDAY, fetchFn: offline, catalog: [] });
+      expect(r.status).toBe('checked');
+      if (r.status === 'checked') expect(r.result).toMatchObject({ status: 'switch', reasonCode: expect.stringMatching(/^risk_/) as string });
+    });
+
+    it('a forecast of the last hours is good enough', async () => {
+      await chooseTour();
+      const r = await runEveningCheck(db, { now: new Date(THURSDAY.getTime() + 2 * 3600000), fetchFn: offline, catalog: [] });
+      expect(r.status).toBe('checked');
+    });
+
+    it('loads the plan first: the service limit for the many others does not block the check', async () => {
+      await chooseTour();
+      await fridayColours();
+      let calls = 0;
+      const limited = async (url: string) => (++calls === 1 ? weatherFetch()(url) : { ok: false, status: 429, json: async () => ({ error: true, reason: 'Minutely API request limit exceeded.' }) });
+      const r = await runEveningCheck(db, { now: FRIDAY, fetchFn: limited, catalog: [] });
+      expect(r.status).toBe('checked');
+      if (r.status === 'checked') {
+        expect(r.result.status).toBe('holds');
+        expect(r.weather.error).toContain('Wetterdienst');
+        expect(r.weather.error).not.toContain('limit exceeded');
+      }
+    });
+  });
+
   describe('Sunday: once today is over, the next weekend', () => {
     // Sunday 2026-12-06; sunset in the centre of Switzerland about 16:35
     const SUN_EVENING = new Date('2026-12-06T17:00:00Z'); // 18:00
