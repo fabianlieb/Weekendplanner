@@ -282,7 +282,19 @@ Der Tab **Karte** zeigt die Vorschläge (1–3), Plan B (B), deinen gewählten P
 
 Zweimal täglich (ca. 05:20 und 16:20) holt der Deploy-Workflow die Schneehöhen der SLF-Messstationen (IMIS, Versuchsfelder) und legt sie als `data/snow.json` zur App (die SLF-Schnittstelle erlaubt keinen direkten Abruf aus dem Browser). Für jeden Ort nimmt die App die nächste Station im Höhenband der Route (12 km, Start − 200 m bis Gipfel + 300 m, höchstens 2 Tage alt). Der Detailplan zeigt dann z. B. «Schnee gemessen: 51 cm, Neuschnee 3 Tage 0 cm · Station Wanne 1701 m (8 km)». Liegt bei einer **Skitour weniger als 40 cm** bzw. bei einem **Schneeschuh-Trail weniger als 30 cm**, wird der Ort nicht vorgeschlagen («zu wenig Schnee»). Ohne Station in der Nähe oder ohne Daten ändert sich nichts. Für den Dev-Server: `node scripts/build-snow.mjs --public`.
 
-Webcams sind nicht eingebaut: Eine freie Quelle ohne Schlüssel und ohne Scraping, die zuverlässig die Webcams beim Ort liefert, habe ich nicht gefunden.
+### Lifte und Pisten
+
+Bei Skigebieten zeigt die App, was das Gebiet heute meldet: **offene Lifte, offene Pistenkilometer und Schnee am Berg** – als Zeile auf den Karten und in der Liste («16/17 Lifte · ca. 54/65 km Pisten offen»), im Detailplan und auf der Ortsseite als Block «Lifte und Pisten» mit Stand und Quelle. Die Daten kommen von [LiftRadar](https://liftradar.eu) (drei Aktualisierungen am Tag, ca. 08:20, 09:40 und 13:40); die App fragt höchstens einmal pro Stunde nach und nur, wenn Skigebiete vorkommen. Gesendet wird nichts ausser der Abfrage selbst.
+
+- **Reihenfolge:** Ist wenig offen, rutscht das Gebiet nach hinten: ab 60 % offener Pisten kein Abzug, darunter bis zu 15 Punkte; meldet es geschlossen, 25 Punkte. Der Vorabend-Check nennt den Grund.
+- **Geschlossen:** Am Tag der Meldung selbst wird das Gebiet nicht vorgeschlagen. Für das kommende Wochenende bleibt es möglich, weil manche Gebiete nur am Wochenende öffnen.
+- **«ca.»** steht vor Pistenkilometern, die LiftRadar aus der Anzahl offener Pisten schätzt.
+- **Ohne Meldung** (z. B. Savognin, Stoos) oder bei Angaben, die älter als 48 Stunden sind, zeigt die App keine Zahlen und zieht nichts ab. Schneehöhen, bei denen am Berg weniger liegt als im Tal, werden weggelassen.
+- Es ist der **gemeldete Stand, keine Prognose** – vor der Fahrt auf der Website des Skigebiets prüfen.
+
+### Webcams
+
+Detailplan und Ortsseite verlinken bis zu drei Webcams im Umkreis von 8 km (Luftlinie ab Start oder Ziel), dazu die Webcam-Karte von [Windy](https://www.windy.com/-Webcams/webcams) beim Ziel. Die App zeigt nur Links, keine Bilder. Die Liste stammt aus OpenStreetMap: `node scripts/build-webcams.mjs` (monatlich im Workflow) sammelt die Einträge, lässt Flughäfen, Baustellen und Ähnliches weg und entfernt tote Adressen (eine nur vorübergehend überlastete Seite bleibt drin). Fehlt eine Webcam, lässt sie sich in OpenStreetMap mit `contact:webcam` eintragen.
 
 ### Profil
 
@@ -513,6 +525,8 @@ app/
 - **Lawinenbulletin:** [SLF](https://www.slf.ch) Bulletin (CAAML) und Warnregionen über aws.slf.ch, offene Daten – Quellenangabe «Lawinenbulletin: SLF».
 - **Hangneigung:** swisstopo «Hangneigung über 30°» (Geobasisdatensatz 41.6), WMTS.
 - **Schnee:** [SLF](https://www.slf.ch) Messnetz IMIS (Schneehöhe, Neuschnee), SLF Data Service, CC BY 4.0 – Quellenangabe «Schneedaten: SLF (IMIS)» mit Link auf jeder Seite.
+- **Skigebiete:** [LiftRadar](https://liftradar.eu) (offene Lifte, Pisten, Schnee), CC BY 4.0 – Quellenangabe auf jeder Seite, im Detailplan mit Link auf die Seite des Gebiets und die ursprüngliche Quelle.
+- **Webcam-Links:** © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, ODbL.
 - **Wetter:** [Open-Meteo](https://open-meteo.com/) – *Weather data by Open-Meteo.com*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), nicht kommerziell. Modell `meteoswiss_icon_seamless` (MeteoSchweiz ICON-CH1/CH2, ca. 5 Tage), stundenweise ergänzt durch `best_match` (global). Sichtweite stammt immer aus dem globalen Modell (ICON-CH liefert keine). Die Quellenangabe ist auf jedem Screen sichtbar.
 - **Lawinenrisiko:** eigene Berechnung (GRM) aus dem SLF-Bulletin und dem SAC-Grad. Farben von [Skitourenguru](https://www.skitourenguru.ch) lassen sich nicht mehr eintragen (ältere Einträge aus Backups zählen weiterhin, die vorsichtigere Farbe gilt). Kein Scraping.
 - **Sonne & Mond:** lokal mit [suncalc](https://github.com/mourner/suncalc).
@@ -533,6 +547,7 @@ app/
 - **Anreise ÖV:** schnellste Verbindung am Samstagmorgen zwischen der Haltestelle beim Startpunkt und der Haltestelle beim Start der Aktivität, plus geschätzter Fussweg. Liegt keine Haltestelle in einer Stunde Fussweg, gilt der Ort als nicht erreichbar. Pro Berechnung werden höchstens 120 Fahrplan-Abfragen gemacht, die aussichtsreichsten Orte zuerst; der Rest wird geschätzt und beim nächsten Mal nachgeholt. Keine Abfahrt vor 05:30 (erste Züge). Der Detailplan zeigt die konkrete Hin- und Rückfahrt; vor der Abfahrt in der SBB-App prüfen.
 - **Kalender auf dem iPhone:** ob die installierte App den Dialog «Zum Kalender hinzufügen» direkt öffnet, hängt von der iOS-Version ab – bitte testen.
 - **Foto-Zusatz:** Die Fahrt zwischen Fotospot und Aktivität wird vorsichtig aus der Luftlinie geschätzt; Bergketten kennt die App nicht. Fotospots deshalb am besten selbst zuordnen.
-- **Pisten offen, Andrang, Schneehöhe:** nicht berücksichtigt (keine freie Datenquelle); inaktive Skigebiete in der Liste ausschalten.
+- **Skigebiete:** Lifte und Pisten sind der gemeldete Stand von heute, nicht von offizieller Stelle zusammengetragen; Andrang ist nicht berücksichtigt (keine freie Datenquelle).
+- **Webcams:** nur, was in OpenStreetMap eingetragen ist (rund 140); eine Webcam in der Nähe kann ein anderes Tal zeigen.
 - **Kurzbefehle:** öffnen je nach iOS Safari statt der App (siehe oben).
 - **Nebelmeer:** erste, einfache Heuristik – nach den Testwochenenden in `thresholds.ts` kalibrieren.
