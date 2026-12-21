@@ -219,7 +219,7 @@ export function summariseExclusions(excluded: readonly Exclusion[], suggestedOrV
 export const MAX_AWAITING_COLOUR = 5;
 
 /**
- * Tours that would have a valid option if only today's Skitourenguru colour were entered,
+ * Tours that would have a valid option if only today's risk colour were known,
  * best potential first, at most MAX_AWAITING_COLOUR.
  */
 export function awaitingColour(excluded: readonly Exclusion[], max = MAX_AWAITING_COLOUR): string[] {

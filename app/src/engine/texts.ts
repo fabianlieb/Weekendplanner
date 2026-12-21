@@ -45,8 +45,8 @@ export const RISK_TEXT: Record<RiskColor, string> = {
 export const RISK_GROUP_NOTE = 'Nur in Gruppen mit geschulten Leuten, nie allein.';
 export const RISK_UNKNOWN = 'Risiko unbekannt – kein gültiges SLF-Bulletin oder keine Steilheit (SAC-Grad) – wird nicht vorgeschlagen';
 export const BULLETIN_HINT = 'Prüfe vor dem Start das aktuelle SLF-Lawinenbulletin.';
-export const SIGNPOSTED_LABEL = 'Signalisierter Trail · keine Skitourenguru-Bewertung';
-export const NOT_AVALANCHE_LABEL = 'Pisten und Fotospots: keine Skitourenguru-Bewertung';
+export const SIGNPOSTED_LABEL = 'Signalisierter Trail · ohne Risikofarbe';
+export const NOT_AVALANCHE_LABEL = 'Pisten und Fotospots: ohne Risikofarbe';
 export const TRAINED_GROUP_QUESTION = 'Du bist in einer geschulten Gruppe?';
 
 export function riskLabel(color: RiskColor): string {

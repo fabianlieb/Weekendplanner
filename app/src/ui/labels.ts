@@ -31,7 +31,7 @@ export const KIND_PLURAL: Record<CandidateKind, string> = {
 export const KIND_ORDER: CandidateKind[] = ['ski_tour', 'snowshoe_trail', 'ski_resort', 'photo_spot'];
 
 export const RISK_LEVEL_LABEL: Record<RiskLevel, { title: string; text: string }> = {
-  1: { title: 'Stufe 1', text: 'Nur grün – geringes Risiko laut Skitourenguru' },
+  1: { title: 'Stufe 1', text: 'Nur grün – geringes Risiko laut Berechnung aus dem SLF-Bulletin' },
   2: { title: 'Stufe 2', text: 'Grün und orange – Vorsicht, nur mit guter Ausrüstung' },
   3: { title: 'Stufe 3', text: 'Zusätzlich rot – nur in Gruppen mit geschulten Leuten, nie allein, immer mit Bestätigung' },
 };
@@ -44,7 +44,7 @@ export const ACTIVITY_NAME: Record<Activity, string> = {
 };
 
 export const LEVEL_TEXT: Record<RiskLevel, string> = {
-  1: 'Einsteiger: nur grün – geringes Risiko laut Skitourenguru',
+  1: 'Einsteiger: nur grün – geringes Risiko laut Berechnung aus dem SLF-Bulletin',
   2: 'Fortgeschritten: grün und orange – Vorsicht, nur mit guter Ausrüstung',
   3: 'Erfahren: auch rot – nur in Gruppen mit geschulten Leuten, nie allein, immer mit Bestätigung',
 };
