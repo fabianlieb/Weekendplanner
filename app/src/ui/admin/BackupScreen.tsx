@@ -6,6 +6,7 @@ import { navigate } from '../router';
 import { shareOrDownload } from '../files';
 import { SEED_CANDIDATES } from '../../data/seed';
 import { loadSeed } from './CandidatesScreen';
+import { Icon } from '../icons';
 
 export function BackupScreen() {
   const db = getDb();
@@ -44,7 +45,7 @@ export function BackupScreen() {
   return (
     <div className="stack">
       <button type="button" className="back-link" onClick={() => navigate('profile', { page: 'prefs' })}>
-        ‹ Präferenzen
+        <Icon name="back" size={16} /> Präferenzen
       </button>
       <PageHead
         overline="Profil"

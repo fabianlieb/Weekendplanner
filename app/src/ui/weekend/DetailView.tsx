@@ -5,7 +5,6 @@ import { choosePlan, completePlan, removeAdded, setPacked } from '../../data/rep
 import { packingList } from '../../engine/packing';
 import { formatTime, zurichToday } from '../../engine/util';
 import { PageHead, Section, showToast, useAsync } from '../components';
-import { NavigateIcon, SportIcon, TopoIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
 import { RouteSection } from './RouteSection';
 import { publicGpxUrl } from '../../data/tracks';
@@ -25,8 +24,10 @@ import { TourReport } from './TourReport';
 import { LightLine } from './LightLine';
 import { overnightRoutes } from '../../data/huts';
 import { WeatherChips } from '../WeatherChips';
-import { MiniIcon, packingIcon } from '../miniIcons';
 import { durationText, suggestionTitle } from '../title';
+import { Icon } from '../icons';
+import { packingIcon } from '../packingIcon';
+import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 
 export function DetailView({ id }: { id: string | undefined }) {
   const db = getDb();
@@ -41,7 +42,7 @@ export function DetailView({ id }: { id: string | undefined }) {
 
   const back = (
     <button type="button" className="back-link" onClick={() => navigate('suggestions')}>
-      ‹ Wochenende
+      <Icon name="back" size={16} /> Wochenende
     </button>
   );
   if (!plan || !s) {
@@ -88,7 +89,7 @@ export function DetailView({ id }: { id: string | undefined }) {
     <>
       {back}
       <PageHead
-        icon={<SportIcon activity={s.activity} />}
+        icon={<PlaceSymbolIcon kind={ACTIVITY_KIND[s.activity]} size={24} />}
         overline={[isPlanB ? 'Plan B' : isAdded ? 'Von dir hinzugefügt' : undefined, planDays(s), durationText(s)].filter(Boolean).join(' · ')}
         title={suggestionTitle(s)}
         {...(s.region ? { lead: s.region } : {})}
@@ -118,13 +119,13 @@ export function DetailView({ id }: { id: string | undefined }) {
         {s.newArea && <span className="small">{REASON.newArea(s.newArea)}</span>}
         {s.snowQuality && (
           <span className="small icon-line">
-            <MiniIcon name="snow" size={14} />
+            <Icon name="snow" size={16} />
             <span>Schnee: {s.snowQuality.text}. Grobe Schätzung aus der Wetterprognose.</span>
           </span>
         )}
         {s.snow && (
           <span className="tiny muted icon-line">
-            <MiniIcon name="snow" size={14} />
+            <Icon name="snow" size={16} />
             <span>
               Schnee gemessen: {s.snow.depthCm} cm, Neuschnee 3 Tage {s.snow.newSnow3dCm} cm · Station {s.snow.station} {s.snow.elevation} m ({s.snow.distanceKm} km) ·{' '}
               {shortDate(s.snow.date)} ·{' '}
@@ -185,7 +186,7 @@ export function DetailView({ id }: { id: string | undefined }) {
             <label key={item} className="check">
               <input type="checkbox" checked={packed.has(item)} onChange={() => void togglePacked(item)} />
               <span className={`pack-icon${packed.has(item) ? ' muted' : ''}`}>
-                <MiniIcon name={packingIcon(item)} />
+                <Icon name={packingIcon(item)} size={20} />
               </span>
               <span className={packed.has(item) ? 'muted' : ''}>{item}</span>
             </label>
@@ -219,7 +220,7 @@ export function DetailView({ id }: { id: string | undefined }) {
         <div className="row-wrap">
           {candidate && !publicGpxUrl(candidate) && (
             <a className="btn btn-label" href={swisstopoUrl(candidate.summit)} target="_blank" rel="noreferrer">
-              <TopoIcon /> swisstopo
+              <Icon name="topo" size={20} /> swisstopo
             </a>
           )}
           {candidate?.link && !candidate.overnight && (
@@ -230,7 +231,7 @@ export function DetailView({ id }: { id: string | undefined }) {
         </div>
         {candidate?.note && <span className="tiny muted">{candidate.note}</span>}
         <button type="button" className="btn btn-sos" onClick={() => navigate('sos')}>
-          Notfall: Rega 1414 · Position
+          <Icon name="call" size={18} /> Notfall: Rega 1414 · Position
         </button>
         {candidate?.source && candidate.kind !== 'ski_resort' && (
           <span className="tiny muted">Route aus dem Katalog ({CATALOG_ATTRIBUTION}), ohne Gewähr.</span>
@@ -255,7 +256,7 @@ export function DetailView({ id }: { id: string | undefined }) {
               })
             }
           >
-            <MiniIcon name="check" size={20} /> Tour abschliessen
+            <Icon name="check" size={20} /> Tour abschliessen
           </button>
         ) : chosen ? (
           <button type="button" className="btn btn-dark grow" onClick={() => navigate('check')}>
@@ -277,7 +278,7 @@ export function DetailView({ id }: { id: string | undefined }) {
             aria-label={`${transit ? 'ÖV-Route' : 'Navigation'} mit Google Maps: ${transit ? 'Start' : (nav?.label ?? 'Ziel')}`}
             title={transit ? 'ÖV-Route (Google Maps)' : 'Navigation (Google Maps)'}
           >
-            <NavigateIcon />
+            <Icon name="pin" size={24} />
           </a>
         )}
       </div>

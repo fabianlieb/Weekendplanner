@@ -2,7 +2,7 @@
 // The full sentence stays available to screen readers and as tooltip.
 import type { Activity, ScheduleItem, Slot, TravelMode, WeatherSummary } from '../engine/types';
 import { weatherLine, weatherParts } from './format';
-import { MiniIcon, type MiniIconName } from './miniIcons';
+import { Icon, type IconName } from './icons';
 
 export function WeatherChips({ w, activity, slot, large = false }: { w: WeatherSummary; activity: Activity; slot: Slot; large?: boolean }) {
   const full = weatherLine(w, activity, slot);
@@ -10,7 +10,7 @@ export function WeatherChips({ w, activity, slot, large = false }: { w: WeatherS
     <span className={`weather-chips${large ? ' large' : ''}`} role="group" aria-label={full} title={full}>
       {weatherParts(w, activity, slot).map((p) => (
         <span key={p.icon + p.short} className={`chip chip-${p.icon}`} aria-hidden="true">
-          <MiniIcon name={p.icon} size={large ? 17 : 15} />
+          <Icon name={p.icon} size={large ? 18 : 16} />
           {p.short}
         </span>
       ))}
@@ -18,7 +18,7 @@ export function WeatherChips({ w, activity, slot, large = false }: { w: WeatherS
   );
 }
 
-const BY_KIND: Record<NonNullable<ScheduleItem['kind']>, MiniIconName> = {
+const BY_KIND: Record<NonNullable<ScheduleItem['kind']>, IconName> = {
   depart: 'car',
   home: 'home',
   lift: 'lift',
@@ -37,7 +37,7 @@ const BY_KIND: Record<NonNullable<ScheduleItem['kind']>, MiniIconName> = {
 };
 
 /** Symbol for a schedule line; plans stored before `kind` existed get one from the wording. */
-export function scheduleIcon(item: ScheduleItem, mode: TravelMode | undefined): MiniIconName {
+export function scheduleIcon(item: ScheduleItem, mode: TravelMode | undefined): IconName {
   const kind =
     item.kind ??
     (/^Abfahrt (?!ins)/.test(item.label)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { trackFrame, worldPx } from './media';
-import { packingIcon } from './miniIcons';
+import { packingIcon } from './packingIcon';
 import { scheduleIcon } from './WeatherChips';
 
 describe('route drawing on map tiles', () => {

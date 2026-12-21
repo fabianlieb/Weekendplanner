@@ -6,7 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import type { Candidate, CandidateKind } from '../../engine/types';
-import { PLACE_SYMBOL } from '../placeSymbols';
+import { PLACE_SYMBOL, SYMBOL_LINE, SYMBOL_SCALE } from '../placeSymbols';
 
 const WINTER = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg';
 const SWITZERLAND: L.LatLngBoundsExpression = [
@@ -29,10 +29,13 @@ interface SymbolLayer {
   options: { kind: CandidateKind; ring?: string; ringWeight?: number };
 }
 
-const pictograms = new Map<CandidateKind, Path2D>();
-const pictogram = (kind: CandidateKind): Path2D => {
+const pictograms = new Map<CandidateKind, { solid: Path2D; line?: Path2D }>();
+const pictogram = (kind: CandidateKind) => {
   let p = pictograms.get(kind);
-  if (!p) pictograms.set(kind, (p = new Path2D(PLACE_SYMBOL[kind].path)));
+  if (!p) {
+    const { solid, line } = PLACE_SYMBOL[kind];
+    pictograms.set(kind, (p = { solid: new Path2D(solid), ...(line ? { line: new Path2D(line) } : {}) }));
+  }
   return p;
 };
 
@@ -62,15 +65,19 @@ const SymbolCanvas: new (options?: L.RendererOptions) => L.Canvas = L.Canvas.ext
     ctx.lineWidth = ringWeight ?? 1;
     ctx.strokeStyle = ring ?? (kind === 'photo_spot' ? '#111111' : '#FFFFFF');
     ctx.stroke();
-    // Pictogram (24×24 box) over about two thirds of the disc.
-    const k = (r * 1.3) / 24;
+    const k = (r * 2 * SYMBOL_SCALE) / 24;
     ctx.translate(x - 12 * k, y - 12 * k);
     ctx.scale(k, k);
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = sym.ink;
-    ctx.stroke(pictogram(kind));
+    const { solid, line } = pictogram(kind);
+    ctx.fillStyle = sym.ink;
+    ctx.fill(solid, 'evenodd');
+    if (line) {
+      ctx.lineWidth = SYMBOL_LINE;
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = sym.ink;
+      ctx.stroke(line);
+    }
     ctx.restore();
   },
 });
@@ -117,7 +124,7 @@ function saveView(v: SavedView): void {
 /** Most places listed in one popup (several routes often share a summit). */
 const POPUP_MAX = 6;
 
-/** One button per place: name, facts, «Zur Tour ›». */
+/** One button per place: name, facts, «Zur Tour». */
 function placeButton(row: MapRow, onOpen: (row: MapRow) => void): HTMLElement {
   const b = document.createElement('button');
   b.type = 'button';
@@ -128,7 +135,7 @@ function placeButton(row: MapRow, onOpen: (row: MapRow) => void): HTMLElement {
   m.textContent = row.own ? `Eigener Ort · ${row.meta}` : row.meta;
   const go = document.createElement('span');
   go.className = 'map-popup-go';
-  go.textContent = row.own ? 'Bearbeiten ›' : row.c.kind === 'ski_tour' ? 'Zur Tour ›' : 'Details ›';
+  go.textContent = row.own ? 'Bearbeiten' : row.c.kind === 'ski_tour' ? 'Zur Tour' : 'Details';
   b.append(h, m, go);
   b.onclick = () => onOpen(row);
   return b;

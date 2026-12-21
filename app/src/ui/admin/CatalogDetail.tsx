@@ -8,17 +8,18 @@ import { getProfile, newId, saveCandidate } from '../../data/repositories';
 import { travelFor } from '../../engine/travel';
 import { Notice, PageHead, Section, showToast, useAsync } from '../components';
 import { googleMapsUrl, navigationTarget, swisstopoUrl } from '../geo';
-import { NavigateIcon, StarIcon, TopoIcon } from '../icons';
 import { navigate } from '../router';
 import { catalogMeta } from './CatalogBrowser';
 import { inHut } from '../description';
+import { Icon } from '../icons';
+import { PlaceSymbolIcon } from '../placeSymbols';
 
 export function CatalogDetail({ id }: { id: string }) {
   const db = getDb();
   const { data, reload } = useAsync(async () => ({ c: await getCandidate(db, id), profile: await getProfile(db) }), [id]);
   const back = (
     <button type="button" className="back-link" onClick={() => navigate('list')}>
-      ‹ Orte
+      <Icon name="back" size={16} /> Orte
     </button>
   );
   if (!data) return null;
@@ -49,6 +50,7 @@ export function CatalogDetail({ id }: { id: string }) {
     <>
       {back}
       <PageHead
+        icon={<PlaceSymbolIcon kind={c.kind} size={24} />}
         overline={c.source ?? 'Katalog'}
         title={c.name}
         lead={catalogMeta(c, sp ? travelFor(c, sp).minutes : undefined)}
@@ -84,10 +86,10 @@ export function CatalogDetail({ id }: { id: string }) {
             </a>
           )}
           <a className="btn btn-label" href={swisstopoUrl(c.summit)} target="_blank" rel="noreferrer">
-            <TopoIcon /> swisstopo
+            <Icon name="topo" size={20} /> swisstopo
           </a>
           <a className="btn btn-label" href={googleMapsUrl(nav.point)} target="_blank" rel="noreferrer" title="Navigation mit Google Maps">
-            <NavigateIcon size={20} /> Google Maps · {nav.label}
+            <Icon name="pin" size={20} /> Google Maps · {nav.label}
           </a>
         </div>
       </Section>
@@ -99,7 +101,7 @@ export function CatalogDetail({ id }: { id: string }) {
       <Section title="Für dich">
         <div className="row-wrap">
           <button type="button" className="btn" aria-pressed={c.favorite === true} onClick={() => void mark({ favorite: !c.favorite }, c.favorite ? 'Von der Merkliste entfernt.' : 'Auf der Merkliste.')}>
-            <StarIcon filled={c.favorite === true} size={18} /> {c.favorite ? 'Gemerkt' : 'Merken'}
+            <Icon name={c.favorite ? 'starFilled' : 'star'} size={18} /> {c.favorite ? 'Gemerkt' : 'Merken'}
           </button>
           <button type="button" className="btn" aria-pressed={c.done} onClick={() => void mark({ done: !c.done }, c.done ? 'Nicht mehr als gemacht markiert.' : 'Als gemacht markiert.')}>
             {c.done ? 'Gemacht' : 'Schon gemacht'}

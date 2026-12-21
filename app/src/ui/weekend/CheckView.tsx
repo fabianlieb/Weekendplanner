@@ -10,6 +10,7 @@ import { navigate } from '../router';
 import { RiskBlock } from './RiskBlock';
 import { SuggestionCard } from './SuggestionCard';
 import { suggestionTitle } from '../title';
+import { Icon } from '../icons';
 
 const departure = (s: Suggestion) => s.schedule[0]?.time;
 
@@ -24,7 +25,7 @@ export function CheckView() {
   const head = (
     <>
       <button type="button" className="back-link" onClick={() => navigate('thursday')}>
-        ‹ Wochenende
+        <Icon name="back" size={16} /> Wochenende
       </button>
       <PageHead
         overline={`${shortDate(today)} · ${hut ? CHECK_NAME.hut : morning ? CHECK_NAME.morning : CHECK_NAME.evening}`}
@@ -112,7 +113,7 @@ export function CheckView() {
         <RiskBlock risk={p.risk} />
         {weatherNote}
         <button type="button" className="btn btn-dark" onClick={() => navigate('detail', { id: chosen.id })}>
-          Plan öffnen ›
+          Plan öffnen <Icon name="next" size={16} />
         </button>
         <button type="button" className="back-link" onClick={reload}>
           Neu prüfen
@@ -189,7 +190,7 @@ function HutCheckView({ head, outcome, reload }: { head: ReactNode; outcome: Ext
         <RiskBlock risk={result.risk} />
         {weatherNote}
         <button type="button" className="btn btn-dark" onClick={() => navigate('detail', { id: chosen.id })}>
-          Plan öffnen ›
+          Plan öffnen <Icon name="next" size={16} />
         </button>
         <button type="button" className="back-link" onClick={reload}>
           Neu prüfen

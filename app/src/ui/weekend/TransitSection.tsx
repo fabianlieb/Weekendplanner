@@ -5,7 +5,7 @@ import { THRESHOLDS } from '../../engine/thresholds';
 import type { Suggestion } from '../../engine/types';
 import { formatTime } from '../../engine/util';
 import { Section, useAsync } from '../components';
-import { MiniIcon } from '../miniIcons';
+import { Icon } from '../icons';
 
 const clock = (iso: string) => iso.slice(11, 16);
 
@@ -14,7 +14,7 @@ function Leg({ label, c, from, to }: { label: string; c: Connection | undefined;
   return (
     <div className="transit-leg">
       <span className="small icon-line">
-        <MiniIcon name="train" />
+        <Icon name="train" />
         <span>
           <strong>{label}</strong> {clock(c.departure)} {from} → {clock(c.arrival)} {to}
         </span>

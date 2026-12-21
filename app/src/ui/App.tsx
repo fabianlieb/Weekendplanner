@@ -11,7 +11,6 @@ import { PreferencesScreen } from './profile/PreferencesScreen';
 import { ProfileHub } from './profile/ProfileHub';
 import { TravelTable } from './admin/TravelTable';
 import { Attribution, Notice, Toast } from './components';
-import { ListIcon, MapIcon, ProfileIcon, WeekendIcon } from './icons';
 import { navigate, useRoute, type View } from './router';
 import { CheckView } from './weekend/CheckView';
 import { EmergencyView } from './weekend/EmergencyView';
@@ -20,15 +19,16 @@ import { SharedView } from './weekend/SharedView';
 import { FeedbackView } from './weekend/FeedbackView';
 import { StatsView } from './weekend/StatsView';
 import { WeekendView } from './weekend/WeekendView';
+import { Icon } from './icons';
 
 // The map (with Leaflet) is loaded only when opened.
 const MapView = lazy(() => import('./map/MapView').then((m) => ({ default: m.MapView })));
 
 const TABS: { view: View; label: string; icon: ReactNode; matches: View[] }[] = [
-  { view: 'thursday', label: 'Wochenende', icon: <WeekendIcon />, matches: ['thursday', 'suggestions', 'detail', 'check', 'feedback'] },
-  { view: 'map', label: 'Karte', icon: <MapIcon />, matches: ['map'] },
-  { view: 'list', label: 'Liste', icon: <ListIcon />, matches: ['list'] },
-  { view: 'profile', label: 'Profil', icon: <ProfileIcon />, matches: ['profile', 'backup', 'stats'] },
+  { view: 'thursday', label: 'Wochenende', icon: <Icon name="weekend" size={24} />, matches: ['thursday', 'suggestions', 'detail', 'check', 'feedback'] },
+  { view: 'map', label: 'Karte', icon: <Icon name="mapPin" size={24} />, matches: ['map'] },
+  { view: 'list', label: 'Liste', icon: <Icon name="list" size={24} />, matches: ['list'] },
+  { view: 'profile', label: 'Profil', icon: <Icon name="profile" size={24} />, matches: ['profile', 'backup', 'stats'] },
 ];
 
 function isIosSafariTab(): boolean {

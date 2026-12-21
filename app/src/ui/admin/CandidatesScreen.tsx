@@ -1,9 +1,9 @@
 import { getDb } from '../../data/db';
-import { PlusIcon } from '../icons';
 import { SEED_CANDIDATES } from '../../data/seed';
 import { PageHead } from '../components';
 import { CatalogBrowser } from './CatalogBrowser';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 export async function loadSeed(): Promise<number> {
   const db = getDb();
@@ -16,7 +16,7 @@ export async function loadSeed(): Promise<number> {
 export function CandidatesScreen({ welcome = false }: { welcome?: boolean }) {
   const add = (
     <button type="button" className="btn btn-icon head-action" aria-label="Eigenen Ort hinzufügen" title="Eigenen Ort hinzufügen" onClick={() => navigate('list', { edit: 'new' })}>
-      <PlusIcon />
+      <Icon name="plus" size={22} />
     </button>
   );
   const help = (

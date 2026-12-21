@@ -7,6 +7,7 @@ import type { Candidate, Profile } from '../../engine/types';
 import { Notice, PageHead, showToast, useAsync } from '../components';
 import { KIND_LABEL, KIND_ORDER } from '../labels';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 type Grid = Record<string, Record<string, string>>;
 
@@ -54,7 +55,7 @@ export function TravelTable() {
   return (
     <div className="stack">
       <button type="button" className="back-link" onClick={back}>
-        ‹ Orte
+        <Icon name="back" size={16} /> Orte
       </button>
       <PageHead overline="Liste" title="Anreisezeiten" lead="Minuten, einfache Fahrt mit dem Auto." help={<p>Leer = automatisch: berechnete Fahrzeit, sonst Schätzung aus der Luftlinie (grau).</p>} />
 

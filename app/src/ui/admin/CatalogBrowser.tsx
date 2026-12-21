@@ -9,11 +9,11 @@ import { travelFor } from '../../engine/travel';
 import type { Candidate, CandidateKind } from '../../engine/types';
 import { Choice, useAsync } from '../components';
 import { formatDuration } from '../format';
-import { StarIcon } from '../icons';
 import { KIND_LABEL, KIND_ORDER, KIND_PLURAL } from '../labels';
 import { navigate } from '../router';
 import type { MapRow } from './CatalogMap';
 import { PlaceSymbolIcon } from '../placeSymbols';
+import { Icon } from '../icons';
 
 const CatalogMap = lazy(() => import('./CatalogMap').then((m) => ({ default: m.CatalogMap })));
 
@@ -39,7 +39,8 @@ export function catalogMeta(c: Candidate, travel?: number): string {
   else if (c.kind !== 'ski_resort') parts.push(`${c.durationHours} h`);
   if (travel !== undefined) parts.push(`ca. ${formatDuration(travel)}`);
   if (c.kind === 'snowshoe_trail') parts.push(c.signposted ? 'signalisiert' : 'nicht signalisiert');
-  return parts.join(' · ');
+  // Lines break between the facts, not inside one («ca. 35 min»).
+  return parts.map((p) => p.replace(/ /g, '\u00a0')).join(' · ');
 }
 
 export function CatalogBrowser() {
@@ -102,7 +103,7 @@ export function CatalogBrowser() {
       <div className="map-legend tiny muted" aria-label="Legende">
         {KIND_ORDER.map((k) => (
           <span key={k}>
-            <PlaceSymbolIcon kind={k} size={16} />
+            <PlaceSymbolIcon kind={k} size={18} />
             {KIND_PLURAL[k]}
           </span>
         ))}
@@ -117,12 +118,15 @@ export function CatalogBrowser() {
       <div className="list">
         {rows.slice(0, limit).map(({ c, own, meta }) => (
           <div key={c.id} className="list-item">
-            <button type="button" className="list-main" onClick={() => open({ c, own })}>
-              <span className="name">
-                {c.name}
-                {own && <span className="own-tag">eigen</span>}
+            <button type="button" className="list-main with-symbol" onClick={() => open({ c, own })}>
+              <PlaceSymbolIcon kind={c.kind} size={28} />
+              <span className="list-text">
+                <span className="name">
+                  {c.name}
+                  {own && <span className="own-tag">eigen</span>}
+                </span>
+                <span className="meta">{meta}</span>
               </span>
-              <span className="meta">{meta}</span>
             </button>
             <button
               type="button"
@@ -131,7 +135,7 @@ export function CatalogBrowser() {
               aria-label={`${c.name} auf die Merkliste`}
               onClick={() => void toggleStar(c, own)}
             >
-              <StarIcon filled={c.favorite === true} />
+              <Icon name={c.favorite ? 'starFilled' : 'star'} size={22} />
             </button>
           </div>
         ))}
@@ -142,11 +146,13 @@ export function CatalogBrowser() {
         </button>
       )}
       <button type="button" className="back-link" onClick={() => (setShowHidden(!showHidden), setLimit(PAGE))}>
-        {showHidden ? '‹ Zurück zu allen Orten' : 'Ausgeblendete anzeigen ›'}
+        {showHidden && <Icon name="back" size={16} />}
+        {showHidden ? 'Zurück zu allen Orten' : 'Ausgeblendete anzeigen'}
+        {!showHidden && <Icon name="next" size={16} />}
       </button>
       {data.own.length > 0 && (
         <button type="button" className="back-link" onClick={() => navigate('list', { travel: '1' })}>
-          Anreisezeiten eigener Orte ›
+          Anreisezeiten eigener Orte <Icon name="next" size={16} />
         </button>
       )}
     </div>

@@ -7,6 +7,7 @@ import { ACTIVITY_NAME } from '../labels';
 import { shortDate } from '../../engine/texts';
 import { PageHead, Section, useAsync } from '../components';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 /** Test phase: 8 weekends, success at ≥ 50 % implemented and Ø ≥ 2 fitting suggestions. */
 const TEST_WEEKENDS = 8;
@@ -26,7 +27,7 @@ export function StatsView() {
   return (
     <>
       <button type="button" className="back-link" onClick={() => navigate('profile', { page: 'log' })}>
-        ‹ Tourenbuch
+        <Icon name="back" size={16} /> Tourenbuch
       </button>
       <PageHead overline="Testphase" title="Auswertung" lead={`${s.weekends} von ${TEST_WEEKENDS} Testwochenenden erfasst`} />
 

@@ -1,7 +1,7 @@
 // Light at the destination as one line: all events of the plan, or (on the day itself) the next ones.
 import type { Candidate, Suggestion } from '../../engine/types';
 import { lightPlace, lightPoint, lightText, planLight, upcomingLight } from '../light';
-import { MiniIcon } from '../miniIcons';
+import { Icon } from '../icons';
 
 export function LightLine({ s, candidate, now }: { s: Pick<Suggestion, 'date' | 'slot' | 'activity' | 'overnight'>; candidate: Candidate | undefined; now?: number }) {
   if (!candidate) return null;
@@ -11,7 +11,7 @@ export function LightLine({ s, candidate, now }: { s: Pick<Suggestion, 'date' | 
   const evening = events[0]!.time % (24 * 60) >= 12 * 60;
   return (
     <span className="small icon-line light-line">
-      <MiniIcon name={evening ? 'sunset' : 'sunrise'} />
+      <Icon name={evening ? 'sunset' : 'sunrise'} />
       <span>
         Licht {lightPlace(s, candidate)}: {events.map(lightText).join(' · ')}
       </span>

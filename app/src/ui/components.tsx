@@ -6,7 +6,10 @@ import { ROUTING_ATTRIBUTION } from '../data/routing';
 import { SLF_URL, SNOW_ATTRIBUTION } from '../data/snow';
 import { BULLETIN_ATTRIBUTION } from '../data/slf';
 import { LINKS, RISK_COLOR_SHORT } from './labels';
-import { InfoIcon } from './icons';
+import { Icon } from './icons';
+
+/** Long compounds break at the right place («Schneeschuh-wanderung»), also without a hyphenation dictionary. */
+const breakable = (text: string) => text.replace(/Schneeschuh(?=[a-z])/g, 'Schneeschuh\u00ad');
 
 /**
  * Page title. `help`: explanations stay out of the page and open behind an «i» button next to the
@@ -33,7 +36,7 @@ export function PageHead({
       <div className="head-actions">
         {help && (
           <button type="button" className={`btn btn-icon head-action${open ? ' on' : ''}`} aria-label="Hilfe" aria-expanded={open} title="Hilfe" onClick={() => setOpen(!open)}>
-            <InfoIcon />
+            <Icon name="info" size={22} />
           </button>
         )}
         {action}
@@ -49,11 +52,11 @@ export function PageHead({
       )}
       {buttons ? (
         <div className="head-row">
-          <h1>{title}</h1>
+          <h1>{breakable(title)}</h1>
           {buttons}
         </div>
       ) : (
-        <h1>{title}</h1>
+        <h1>{breakable(title)}</h1>
       )}
       {lead && <span className="lead">{lead}</span>}
       {open && help && <div className="help-panel small">{help}</div>}

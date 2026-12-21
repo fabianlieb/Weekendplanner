@@ -3,8 +3,8 @@ import { Fragment } from 'react';
 import { addDays, formatTime } from '../../engine/util';
 import type { IsoDate, ScheduleItem, TravelMode } from '../../engine/types';
 import { dayWithDate } from '../format';
-import { MiniIcon } from '../miniIcons';
 import { scheduleIcon } from '../WeatherChips';
+import { Icon } from '../icons';
 
 const NEXT_DAY = 24 * 60;
 
@@ -22,7 +22,7 @@ export function ScheduleList({ items, date, mode, icons = true }: { items: reado
           )}
           <li>
             <span className="time">{formatTime(i.time)}</span>
-            {icons && <MiniIcon name={scheduleIcon(i, mode)} />}
+            {icons && <Icon name={scheduleIcon(i, mode)} size={18} />}
             <span>{i.label}</span>
           </li>
         </Fragment>

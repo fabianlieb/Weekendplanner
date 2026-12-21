@@ -11,6 +11,7 @@ import { formatCoordinates, parseCoordinatesOrLink as parseCoordinates } from '.
 import { ACTIVITY_NAME, EQUIPMENT_LABEL, LEVEL_TEXT } from '../labels';
 import { navigate } from '../router';
 import { BackToProfile } from '../profile/ProfileHub';
+import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 
 const EQUIPMENT_ORDER: Equipment[] = ['alpine_ski', 'touring_ski', 'skins', 'avalanche_kit', 'snowshoes', 'camera', 'tripod'];
 
@@ -134,6 +135,7 @@ export function ProfileScreen({ welcome }: { welcome: boolean }) {
             <div key={a} className="activity-row">
               <label className="check">
                 <input type="checkbox" checked={s.enabled} onChange={(e) => setActivity(a, { enabled: e.target.checked })} />
+                <PlaceSymbolIcon kind={ACTIVITY_KIND[a]} size={24} />
                 <strong>{ACTIVITY_NAME[a]}</strong>
               </label>
               {s.enabled && AVALANCHE_ACTIVITIES.includes(a) && (

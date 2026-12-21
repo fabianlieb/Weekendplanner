@@ -8,9 +8,9 @@ import { ACTIVITY_LABEL } from '../../engine/texts';
 import type { Activity, TravelMode } from '../../engine/types';
 import { zurichToday } from '../../engine/util';
 import { Choice, PageHead, Section, showToast, useAsync } from '../components';
-import { SportIcon } from '../icons';
 import { navigate } from '../router';
 import { BackToProfile } from './ProfileHub';
+import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
@@ -98,7 +98,7 @@ export function PreferencesScreen() {
               <ul className="pref-list">
                 {activities.map(([a, pts]) => (
                   <li key={a}>
-                    <SportIcon activity={a} />
+                    <PlaceSymbolIcon kind={ACTIVITY_KIND[a]} size={24} />
                     <span className="grow">{ACTIVITY_LABEL[a]}</span>
                     <strong className={pts >= 0 ? '' : 'accent'}>{signed(pts)}</strong>
                   </li>

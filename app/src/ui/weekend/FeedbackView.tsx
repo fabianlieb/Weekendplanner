@@ -8,6 +8,7 @@ import { DAY_SHORT } from '../../engine/texts';
 import { addDays, zurichToday } from '../../engine/util';
 import { Choice, Field, PageHead, Section, showToast, useAsync } from '../components';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 const REASONS = ['Wetter', 'Zeit', 'Energie', 'Risiko', 'Anderes'] as const;
 
@@ -67,7 +68,7 @@ export function FeedbackView() {
   return (
     <>
       <button type="button" className="back-link" onClick={() => navigate('thursday')}>
-        ‹ Wochenende
+        <Icon name="back" size={16} /> Wochenende
       </button>
       <PageHead
         overline="Sonntagabend · Feedback"
@@ -155,7 +156,7 @@ export function FeedbackView() {
         Feedback speichern
       </button>
       <button type="button" className="back-link" onClick={() => navigate('stats')}>
-        Auswertung ansehen ›
+        Auswertung ansehen <Icon name="next" size={16} />
       </button>
     </>
   );

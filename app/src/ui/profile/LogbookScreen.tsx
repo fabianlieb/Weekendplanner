@@ -10,9 +10,9 @@ import { ACTIVITY_LABEL } from '../../engine/texts';
 import type { Activity, Candidate } from '../../engine/types';
 import { zurichToday } from '../../engine/util';
 import { PageHead, Section, useAsync } from '../components';
-import { SportIcon } from '../icons';
 import { navigate } from '../router';
 import { BackToProfile } from './ProfileHub';
+import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 
 const LogbookMap = lazy(() => import('./LogbookMap').then((m) => ({ default: m.LogbookMap })));
 
@@ -56,7 +56,7 @@ export function LogbookScreen() {
             <div className="log-totals">
               {(Object.entries(totals.perActivity) as [Activity, number][]).map(([a, n]) => (
                 <span key={a} className="log-total">
-                  <SportIcon activity={a} />
+                  <PlaceSymbolIcon kind={ACTIVITY_KIND[a]} size={24} />
                   <strong>{n}</strong> {ACTIVITY_LABEL[a]}
                 </span>
               ))}
@@ -114,7 +114,7 @@ export function LogbookScreen() {
 function LogRow({ e }: { e: LogEntry }) {
   return (
     <li className={`log-row ${e.status}`}>
-      <SportIcon activity={e.activity} />
+      <PlaceSymbolIcon kind={ACTIVITY_KIND[e.activity]} size={24} />
       <span className="log-text">
         <strong>{e.name}</strong>
         <span className="tiny muted">

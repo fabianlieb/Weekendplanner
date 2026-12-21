@@ -7,7 +7,6 @@ import { getDb, type WeekendPlan } from '../../data/db';
 import { HERE, chosenSuggestion, computeSuggestions, currentWeekendPlan, feedbackWeekend, needsAutoCompute, resolveStartPoint, weekendDays, weekendKey, weekendOver } from '../../data/planner';
 import { getCatalog } from '../../data/catalog';
 import { DEFAULT_INPUT, getLastInput, getProfile, getWeekendPlan, listCandidates, reopenPlan, saveLastInput } from '../../data/repositories';
-import { MiniIcon } from '../miniIcons';
 import { planDays } from '../format';
 import { suggestionTitle } from '../title';
 import { asksTrainedGroup } from '../../engine/profile';
@@ -16,13 +15,13 @@ import type { Candidate, DayForm, MaxTravelHours, Profile, TimeBudget, TravelMod
 import { addDays, weekday, zurichHour, zurichMinutes, zurichToday } from '../../engine/util';
 import { Choice, Notice, PageHead, Section } from '../components';
 import { formatClock } from '../format';
-import { RefreshIcon } from '../icons';
 import { BUDGET_LABEL, DAY_FORM_LABEL } from '../labels';
 import { currentPosition } from '../location';
 import { navigate } from '../router';
 import { PlanCard } from './PlanCard';
 import { SuggestionList } from './SuggestionList';
 import { RadarList } from './RadarList';
+import { Icon } from '../icons';
 
 const WEEKDAY = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const BUDGETS: TimeBudget[] = ['full', 'half', 'free'];
@@ -193,7 +192,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
       {[...(past?.completed ?? []).map((c) => ({ c, weekend: past!.weekend })), ...(plan?.completed ?? []).map((c) => ({ c, weekend: plan!.weekend }))].map(({ c, weekend: w }) => (
         <div key={c.suggestion.id} className="done-card">
           <span className="done-check" aria-hidden="true">
-            <MiniIcon name="check" size={20} />
+            <Icon name="check" size={20} />
           </span>
           <span className="done-text">
             <span className="overline">Abgeschlossen · {planDays(c.suggestion)}</span>
@@ -327,7 +326,7 @@ export function WeekendView(_props: { params: Record<string, string> }) {
           {busy ? 'Aktualisiere mit aktuellem Wetter …' : plan ? `Stand ${formatClock(plan.createdAt)}` : ''}
         </span>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void compute(input, profile)}>
-          <RefreshIcon /> Aktualisieren
+          <Icon name="refresh" size={18} /> Aktualisieren
         </button>
       </div>
     </>

@@ -80,7 +80,7 @@ textarea:focus-visible {
 
 h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-weight: 700;
@@ -233,6 +233,11 @@ h2 {
   appearance: none;
 }
 
+/* Buttons that are only a symbol show its one accent in red. */
+.btn-icon {
+  --icon-accent: var(--accent);
+}
+
 .btn:disabled {
   opacity: 0.4;
   cursor: default;
@@ -279,6 +284,7 @@ h2 {
   padding: 0;
   cursor: pointer;
   align-self: flex-start;
+  gap: 4px;
 }
 
 /* Secondary action as underlined text, still a full touch target */
@@ -406,11 +412,22 @@ textarea.input {
   cursor: pointer;
 }
 
+/* Square with a sharp tick, like the symbols. */
 .check input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  flex: none;
   margin: 0;
+  border: 1.6px solid var(--ink);
+  border-radius: 0;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.check input:checked {
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8'%3E%3Cpath d='M4 12.5 9.5 18 20 6.5'/%3E%3C/svg%3E") center / 18px no-repeat;
 }
 
 /* --- Lists and cards ------------------------------------------------------ */
@@ -423,7 +440,7 @@ textarea.input {
 .list-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   min-height: 56px;
   padding: 8px 0;
   border-bottom: 1px solid var(--hair);
@@ -441,6 +458,20 @@ textarea.input {
   border: 0;
   padding: 4px 0;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.list-item > button.list-main.with-symbol {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.list-text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -572,6 +603,7 @@ textarea.input {
 }
 
 .tabbar button[aria-current='page'] {
+  --icon-accent: var(--accent);
   border-top-color: var(--accent);
 }
 
@@ -750,7 +782,7 @@ button.card {
 }
 
 .stat .value {
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1004,9 +1036,10 @@ a.btn-icon {
 /* Detail plan: actions stay reachable above the tab bar */
 .action-bar {
   position: sticky;
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px);
+  /* Flush with the tab bar, so no text shows through between the two. */
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   background: var(--bg);
-  padding: 8px 0;
+  padding: 8px 0 12px;
   border-top: 1px solid var(--ink);
   display: flex;
   gap: 8px;
@@ -1031,14 +1064,18 @@ details.more summary {
 }
 
 details.more summary::after {
-  content: '+';
+  content: '';
   margin-left: auto;
-  font-size: 18px;
-  font-weight: 400;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 1.6px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.6px 14px no-repeat;
 }
 
 details.more[open] summary::after {
-  content: '–';
+  background: linear-gradient(currentColor, currentColor) center / 14px 1.6px no-repeat;
 }
 
 details.more summary::-webkit-details-marker {
@@ -1096,19 +1133,10 @@ span.list-main {
   gap: 2px;
 }
 
-.sport-icon {
-  flex: none;
-  color: var(--ink);
-}
-
 .overline-row {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.overline-row .sport-icon {
-  color: var(--accent);
 }
 
 /* --- Pictures and tracks -------------------------------------------------------- */
@@ -1321,7 +1349,7 @@ span.list-main {
 }
 
 .row-arrow {
-  font-size: 22px;
+  display: inline-flex;
   color: var(--muted);
 }
 
@@ -1419,11 +1447,16 @@ img.thumb {
 }
 
 .head-action.on {
+  --icon-accent: currentColor;
   background: var(--ink);
   color: var(--bg);
 }
 
 .head-row h1 {
+  /* Long compounds («Schneeschuhwanderung») break instead of running into the help button. */
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
   flex: 1;
   min-width: 0;
   align-self: center;
@@ -1598,6 +1631,17 @@ button.map-popup-link:first-child {
   font-weight: 700;
   color: var(--accent);
 }
+.map-popup-go::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  vertical-align: 1px;
+  border: solid currentColor;
+  border-width: 1.6px 1.6px 0 0;
+  transform: rotate(45deg);
+}
 
 /* Leaflet controls: touch size */
 .leaflet-touch .leaflet-bar a,
@@ -1612,9 +1656,12 @@ button.map-popup-link:first-child {
   align-items: center;
 }
 
-/* --- Small symbols ---------------------------------------------------------- */
-.mini-icon {
+/* --- Symbols (see ui/icons.tsx, ui/placeSymbols.tsx) ------------------------- */
+.icon,
+.place-symbol {
   flex: none;
+}
+.icon {
   vertical-align: -3px;
 }
 
@@ -1637,11 +1684,11 @@ button.map-popup-link:first-child {
   gap: 4px;
   white-space: nowrap;
 }
-.weather-chips .chip .mini-icon {
+.weather-chips .chip .icon {
   color: var(--muted);
 }
-.weather-chips .chip-sun .mini-icon,
-.weather-chips .chip-fog .mini-icon {
+.weather-chips .chip-sun .icon,
+.weather-chips .chip-fog .icon {
   color: var(--accent);
 }
 
@@ -1650,20 +1697,22 @@ button.map-popup-link:first-child {
   align-items: flex-start;
   gap: 6px;
 }
-.icon-line .mini-icon {
+.icon-line .icon {
   margin-top: 1px;
 }
 
 .schedule li {
   align-items: center;
 }
-.schedule li .mini-icon {
-  color: var(--muted);
+.schedule li .icon {
+  color: var(--ink);
   margin-left: -6px;
 }
 
 .pack-icon {
   display: inline-flex;
+}
+.pack-icon.muted {
   color: var(--muted);
 }
 
@@ -1754,13 +1803,17 @@ details.risk-more summary {
   list-style: none;
 }
 details.risk-more summary::after {
-  content: '+';
+  content: '';
   margin-left: auto;
-  font-size: 18px;
-  font-weight: 400;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 1.6px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.6px 14px no-repeat;
 }
 details.risk-more[open] summary::after {
-  content: '–';
+  background: linear-gradient(currentColor, currentColor) center / 14px 1.6px no-repeat;
 }
 details.risk-more summary::-webkit-details-marker {
   display: none;
@@ -1779,8 +1832,13 @@ details.risk-more summary::-webkit-details-marker {
 }
 .sos-call {
   min-height: 96px;
+  padding: 0 8px;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+}
+.sos-call .btn-label {
+  gap: 6px;
+  white-space: nowrap;
 }
 .sos-number {
   font-size: 34px;
@@ -1794,7 +1852,7 @@ details.risk-more summary::-webkit-details-marker {
   gap: 4px;
 }
 .sos-coords {
-  font-size: 26px;
+  font-size: 28px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
@@ -1861,10 +1919,11 @@ details.risk-more summary::-webkit-details-marker {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex: none;
-  border: 1px solid var(--ink);
+  background: var(--soft);
+  --icon-accent: var(--accent);
 }
 
 .btn-label {
@@ -1883,7 +1942,7 @@ details.risk-more summary::-webkit-details-marker {
   font-size: 18px;
 }
 .hub-arrow {
-  font-size: 24px;
+  display: inline-flex;
   color: var(--muted);
 }
 

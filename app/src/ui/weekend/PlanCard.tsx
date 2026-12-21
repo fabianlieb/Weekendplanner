@@ -7,7 +7,6 @@ import { addDays, formatTime, zurichMinutes } from '../../engine/util';
 import { RiskBadge, showToast } from '../components';
 import { planDays } from '../format';
 import { googleMapsUrl, navigationTarget } from '../geo';
-import { NavigateIcon } from '../icons';
 import { CalendarButton } from './CalendarButton';
 import { CardPicture, usePlaceMedia } from '../media';
 import { cardDay, cardKind, cardStats, cardTitle, seedOf } from '../cardFacts';
@@ -17,10 +16,10 @@ import { ShareButton, useShareLink } from './ShareButton';
 import { tourReportText, whatsappUrl } from '../tourReport';
 import { navigate } from '../router';
 import { WeatherChips } from '../WeatherChips';
-import { MiniIcon } from '../miniIcons';
 import { completePlan, unchoosePlan } from '../../data/repositories';
 import { isHutCheckTime } from '../../data/planner';
 import { LightLine } from './LightLine';
+import { Icon } from '../icons';
 
 /** From this hour on the day before, the evening check is the main action. */
 const CHECK_FROM_HOUR = 16;
@@ -111,7 +110,7 @@ export function PlanCard({
       {chosen.weather && <WeatherChips w={chosen.weather} activity={chosen.activity} slot={chosen.slot} />}
       {departure && back && (
         <span className="small icon-line">
-          <MiniIcon name={chosen.travel.mode === 'transit' ? 'train' : 'car'} />
+          <Icon name={chosen.travel.mode === 'transit' ? 'train' : 'car'} />
           <strong>Abfahrt {formatTime(departure.time)}</strong> ab {chosen.travel.startPointName} · zurück {back.time >= 24 * 60 ? 'So ' : ''}
           {formatTime(back.time)}
         </span>
@@ -121,7 +120,7 @@ export function PlanCard({
 
       {isToday && (
         <button type="button" className="btn btn-sos" onClick={() => navigate('sos')}>
-          Notfall: Rega 1414 · Position
+          <Icon name="call" size={18} /> Notfall: Rega 1414 · Position
         </button>
       )}
 
@@ -134,7 +133,7 @@ export function PlanCard({
 
       {(isToday || past) && (
         <button type="button" className="btn btn-done" onClick={() => void complete()}>
-          <MiniIcon name="check" size={20} /> Tour abschliessen
+          <Icon name="check" size={20} /> Tour abschliessen
         </button>
       )}
 
@@ -156,7 +155,7 @@ export function PlanCard({
         <ShareButton s={chosen} candidate={candidate} />
         {navUrl && (
           <a className="btn btn-icon" href={navUrl} target="_blank" rel="noreferrer" aria-label={`Navigation mit Google Maps: ${nav?.label ?? 'Ziel'}`} title="Navigation (Google Maps)">
-            <NavigateIcon />
+            <Icon name="pin" size={24} />
           </a>
         )}
       </div>

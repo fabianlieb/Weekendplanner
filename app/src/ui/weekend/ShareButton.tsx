@@ -5,11 +5,11 @@ import type { Candidate, PlanB, Suggestion } from '../../engine/types';
 import { showToast } from '../components';
 import { dayWithDate } from '../format';
 import { navigationTarget } from '../geo';
-import { ShareIcon } from '../icons';
 import { sharedPlanFrom } from '../share';
 import { encodeLine, parseGpx } from '../../data/tracks';
 import { encodeCompact, encodeCompactPlain, shortShareUrl } from '../shareCompact';
 import { useEffect, useMemo, useState } from 'react';
+import { Icon } from '../icons';
 
 /**
  * Short link to the plan (with the route). The compressed link is prepared in advance, so a share
@@ -64,7 +64,7 @@ export function ShareButton({ s, candidate, tall = false }: { s: Suggestion | Pl
 
   return (
     <button type="button" className={`btn btn-icon${tall ? ' tall' : ''}`} aria-label="Plan teilen" title="Plan teilen" onClick={() => void share()}>
-      <ShareIcon />
+      <Icon name="share" size={24} />
     </button>
   );
 }

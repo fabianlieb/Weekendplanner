@@ -8,7 +8,7 @@ import { openCalendarFile, shareCalendarFile } from '../files';
 import { googleMapsUrl, navigationTarget } from '../geo';
 import { buildIcs } from '../ics';
 import { packingList } from '../../engine/packing';
-import { CalendarPlusIcon } from '../icons';
+import { Icon } from '../icons';
 
 export function CalendarButton({ s, candidate, tall = false }: { s: Suggestion | PlanB; candidate: Candidate | undefined; tall?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -16,7 +16,7 @@ export function CalendarButton({ s, candidate, tall = false }: { s: Suggestion |
   if (!nav) {
     return (
       <button type="button" className={`btn btn-icon${tall ? ' tall' : ''}`} aria-label="In Kalender eintragen" disabled>
-        <CalendarPlusIcon />
+        <Icon name="calendarPlus" size={24} />
       </button>
     );
   }
@@ -37,7 +37,7 @@ export function CalendarButton({ s, candidate, tall = false }: { s: Suggestion |
   return (
     <>
       <button type="button" className={`btn btn-icon${tall ? ' tall' : ''}`} aria-label="In Kalender eintragen" title="In Kalender eintragen" onClick={() => setOpen(true)}>
-        <CalendarPlusIcon />
+        <Icon name="calendarPlus" size={24} />
       </button>
       {open && (
         <div className="sheet-backdrop" onClick={() => setOpen(false)}>

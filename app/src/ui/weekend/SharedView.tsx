@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScheduleList } from './ScheduleList';
 import { Notice, PageHead, Section } from '../components';
 import { googleMapsUrl, swisstopoUrl } from '../geo';
-import { NavigateIcon, TopoIcon } from '../icons';
 import { decodeSharedPlan, type SharedPlan } from '../share';
 import { decodeCompact } from '../shareCompact';
 import { buildGpx, decodeLine } from '../../data/tracks';
@@ -38,6 +37,7 @@ function SharedRoute({ p }: { p: SharedPlan }) {
   return c ? <RouteSection candidate={c} /> : null;
 }
 import { RiskBlock } from './RiskBlock';
+import { Icon } from '../icons';
 
 /** Short links #s=… (compact, maybe compressed) and old links #p=… (full plan). */
 async function readHash(): Promise<SharedPlan | undefined> {
@@ -98,10 +98,10 @@ export function SharedView() {
       {p.nav && (
         <div className="row">
           <a className="btn btn-dark grow" href={googleMapsUrl(p.nav)} target="_blank" rel="noreferrer">
-            <NavigateIcon /> Google Maps · {p.nav.label}
+            <Icon name="pin" size={24} /> Google Maps · {p.nav.label}
           </a>
           <a className="btn btn-label" href={swisstopoUrl(p.nav)} target="_blank" rel="noreferrer">
-            <TopoIcon /> swisstopo
+            <Icon name="topo" size={20} /> swisstopo
           </a>
         </div>
       )}

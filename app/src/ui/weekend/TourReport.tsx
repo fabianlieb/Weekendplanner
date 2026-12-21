@@ -3,11 +3,11 @@
 import { getDb } from '../../data/db';
 import { setStartChecks } from '../../data/repositories';
 import type { Candidate, PlanB, Suggestion } from '../../engine/types';
-import { MiniIcon, type MiniIconName } from '../miniIcons';
 import { backText, startChecklist, tourReportText, whatsappUrl } from '../tourReport';
 import { useShareLink } from './ShareButton';
+import { Icon, type IconName } from '../icons';
 
-function checkIcon(item: string): MiniIconName {
+function checkIcon(item: string): IconName {
   if (/LVS/.test(item)) return 'beacon';
   if (/Tourenmeldung|Handy/.test(item)) return 'phone';
   if (/bulletin/i.test(item)) return 'snow';
@@ -59,7 +59,7 @@ export function TourReport({
             <label key={item} className="check">
               <input type="checkbox" checked={done.has(item)} onChange={() => void toggle(item)} />
               <span className={`pack-icon${done.has(item) ? ' muted' : ''}`}>
-                <MiniIcon name={checkIcon(item)} />
+                <Icon name={checkIcon(item)} size={20} />
               </span>
               <span className={done.has(item) ? 'muted' : ''}>{item}</span>
             </label>

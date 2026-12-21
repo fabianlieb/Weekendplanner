@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { PageHead, Section } from '../components';
 import { wgs84ToLv95 } from '../geo';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 interface Fix {
   lat: number;
@@ -54,18 +55,22 @@ export function EmergencyView() {
   return (
     <>
       <button type="button" className="back-link" onClick={() => history.length > 1 ? history.back() : navigate('thursday')}>
-        ‹ Zurück
+        <Icon name="back" size={16} /> Zurück
       </button>
       <PageHead overline="Notfall" title="Hilfe rufen" />
 
       <div className="sos-calls">
         <a className="btn btn-primary sos-call" href="tel:1414">
           <span className="sos-number">1414</span>
-          <span>Rega anrufen</span>
+          <span className="btn-label">
+            <Icon name="call" size={18} /> Rega anrufen
+          </span>
         </a>
         <a className="btn btn-dark sos-call" href="tel:112">
           <span className="sos-number">112</span>
-          <span>Notruf</span>
+          <span className="btn-label">
+            <Icon name="call" size={18} /> Notruf
+          </span>
         </a>
       </div>
       <span className="small muted">112 geht auch ohne eigenes Netz über ein anderes Mobilfunknetz. Mit der Rega-App wird die Position beim Alarm automatisch übermittelt.</span>

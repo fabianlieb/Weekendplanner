@@ -1,13 +1,13 @@
 // «Profil»: three pages – Tourenbuch, Präferenzen, Über mich.
 import type { ReactNode } from 'react';
 import { PageHead } from '../components';
-import { BookIcon, ProfileIcon, SlidersIcon } from '../icons';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 const PAGES: readonly { page: string; title: string; text: string; icon: ReactNode }[] = [
-  { page: 'log', title: 'Tourenbuch', text: 'Deine Touren, Höhenmeter, Karte und Auswertung', icon: <BookIcon /> },
-  { page: 'prefs', title: 'Präferenzen', text: 'Anreise · was die App gelernt hat · Backup', icon: <SlidersIcon /> },
-  { page: 'me', title: 'Über mich', text: 'Sportarten, Niveau, Material, Kondition, Startpunkte', icon: <ProfileIcon size={26} /> },
+  { page: 'log', title: 'Tourenbuch', text: 'Deine Touren, Höhenmeter, Karte und Auswertung', icon: <Icon name="book" size={24} /> },
+  { page: 'prefs', title: 'Präferenzen', text: 'Anreise · was die App gelernt hat · Backup', icon: <Icon name="sliders" size={24} /> },
+  { page: 'me', title: 'Über mich', text: 'Sportarten, Niveau, Material, Kondition, Startpunkte', icon: <Icon name="profile" size={26} /> },
 ];
 
 export function ProfileHub() {
@@ -24,8 +24,8 @@ export function ProfileHub() {
               <strong>{p.title}</strong>
               <span className="small muted">{p.text}</span>
             </span>
-            <span className="hub-arrow" aria-hidden="true">
-              ›
+            <span className="hub-arrow">
+              <Icon name="next" size={18} />
             </span>
           </button>
         ))}
@@ -37,7 +37,7 @@ export function ProfileHub() {
 export function BackToProfile() {
   return (
     <button type="button" className="back-link" onClick={() => navigate('profile')}>
-      ‹ Profil
+      <Icon name="back" size={16} /> Profil
     </button>
   );
 }

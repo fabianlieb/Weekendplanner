@@ -1,4 +1,3 @@
-import { MiniIcon } from '../miniIcons';
 import type { PlanB, RiskInfo, Suggestion } from '../../engine/types';
 import { formatTime } from '../../engine/util';
 import { DAY_LABEL, DAY_SHORT } from '../../engine/texts';
@@ -10,6 +9,7 @@ import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 import { WeatherChips } from '../WeatherChips';
 import { cardDay, cardKind, cardStats, cardTitle, seedOf, type CardStat } from '../cardFacts';
 import { durationText } from '../title';
+import { Icon } from '../icons';
 
 function riskShort(r: RiskInfo): string | undefined {
   if (!r.applies) return undefined;
@@ -94,8 +94,8 @@ export function SuggestionCard({
         </span>
       </span>
       {linked && (
-        <span className="row-arrow" aria-hidden="true">
-          ›
+        <span className="row-arrow">
+          <Icon name="next" size={18} />
         </span>
       )}
     </>
@@ -118,7 +118,7 @@ export function SuggestionCard({
         {s.weather && <WeatherChips w={s.weather} activity={s.activity} slot={s.slot} />}
         {s.snowQuality && (
           <span className="small icon-line">
-            <MiniIcon name="snow" size={14} />
+            <Icon name="snow" size={16} />
             <span>{s.snowQuality.text}</span>
           </span>
         )}

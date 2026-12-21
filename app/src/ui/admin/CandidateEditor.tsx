@@ -7,10 +7,10 @@ import { travelFor } from '../../engine/suggest';
 import { formatTime } from '../../engine/util';
 import type { Candidate, CandidateKind, Profile } from '../../engine/types';
 import { Choice, Field, Section, showToast, useAsync } from '../components';
-import { NavigateIcon, TopoIcon } from '../icons';
 import { formatCoordinates, googleMapsUrl, parseCoordinatesOrLink as parseCoordinates, swisstopoUrl } from '../geo';
 import { KIND_LABEL } from '../labels';
 import { navigate } from '../router';
+import { Icon } from '../icons';
 
 interface Draft {
   id: string;
@@ -214,7 +214,7 @@ export function CandidateEditor({ id, kind }: { id?: string; kind?: string }) {
   return (
     <div className="stack">
       <button type="button" className="back-link" onClick={back}>
-        ‹ Orte
+        <Icon name="back" size={16} /> Orte
       </button>
       <header className="page-head">
         <span className="overline">{isNew ? 'Neuer Eintrag' : KIND_LABEL[d.kind]}</span>
@@ -455,7 +455,7 @@ function PointFields(props: {
         </Field>
         {parsed && (
           <a className="btn btn-label" style={{ alignSelf: 'flex-end' }} href={swisstopoUrl(parsed)} target="_blank" rel="noreferrer">
-            <TopoIcon /> In swisstopo prüfen
+            <Icon name="topo" size={20} /> In swisstopo prüfen
           </a>
         )}
       </div>
@@ -517,7 +517,7 @@ function ParkingField({ value, onChange, kind }: { value: string; onChange: (v: 
         <div className="row">
           <span className="small grow">{formatCoordinates(parsed)}</span>
           <a className="btn btn-label" href={googleMapsUrl(parsed)} target="_blank" rel="noreferrer">
-            <NavigateIcon size={20} /> In Google Maps prüfen
+            <Icon name="pin" size={20} /> In Google Maps prüfen
           </a>
         </div>
       )}
