@@ -17,6 +17,7 @@ import { navigate } from '../router';
 import { RiskBlock } from './RiskBlock';
 import { SLF_URL } from '../../data/snow';
 import { REASON, shortDate } from '../../engine/texts';
+import { WebcamSection } from './WebcamSection';
 import { TransitSection } from './TransitSection';
 import { PlanDescription } from './PlanDescription';
 import { ScheduleList } from './ScheduleList';
@@ -139,6 +140,8 @@ export function DetailView({ id }: { id: string | undefined }) {
       </div>
 
       <ResortSection candidate={candidate} saved={s.resort} />
+
+      <WebcamSection candidate={candidate} />
 
       <PlanDescription s={s} candidate={candidate} />
 

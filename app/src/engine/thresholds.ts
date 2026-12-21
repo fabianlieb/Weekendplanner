@@ -246,6 +246,13 @@ export const THRESHOLDS = {
     matchKm: 2,
   },
 
+  /** Webcam links near the destination (OpenStreetMap). */
+  webcams: {
+    /** At most this far (km, straight line) from the start or the summit, and this many. */
+    maxKm: 8,
+    count: 3,
+  },
+
   // Estimated snow depth along the elevation profile (from the SLF stations around the route)
   snowProfile: {
     /** Stations within this distance (km) of the route centre. */

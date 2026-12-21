@@ -2,6 +2,7 @@
 // copies it into the own list (to add travel times, parking, packing extras).
 import { ResortSection } from '../weekend/ResortReport';
 import { RouteSection } from '../weekend/RouteSection';
+import { WebcamSection } from '../weekend/WebcamSection';
 import { WhyNotSection } from './WhyNotSection';
 import { CATALOG_ATTRIBUTION, copyToOwn, getCandidate, setCatalogState } from '../../data/catalog';
 import { getDb } from '../../data/db';
@@ -96,6 +97,8 @@ export function CatalogDetail({ id }: { id: string }) {
       </Section>
 
       <ResortSection candidate={c} />
+
+      <WebcamSection candidate={c} />
 
       <RouteSection candidate={c} />
 

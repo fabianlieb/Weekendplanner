@@ -1015,6 +1015,22 @@ table.travel td .input::placeholder {
   flex: 1;
 }
 
+/* Links in rows (webcams): full width, easy to hit. */
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  border-bottom: 1px solid var(--hair);
+  color: inherit;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.link-row > span:first-of-type {
+  flex: 1;
+}
+
 .prompt-card.backup-card {
   flex-direction: column;
   align-items: stretch;
