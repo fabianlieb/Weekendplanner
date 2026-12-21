@@ -360,6 +360,74 @@ describe('planner (storage + weather + engine)', () => {
     });
   });
 
+  describe('ski areas report what is open', () => {
+    // Friday evening (the evening check) and Saturday morning, for the ski area of the test list.
+    const report = (status: 'open' | 'closed', checkedAt: string, km: number) => async () => ({
+      ok: true,
+      json: async () => ({
+        resorts: [
+          {
+            id: 'flumserberg',
+            country: 'ch',
+            name: 'Flumserberg',
+            aliases: [],
+            location: { lat: 47.09, lon: 9.28 },
+            status,
+            checked_at: checkedAt,
+            lifts: { open: status === 'open' ? 16 : 0, total: 17 },
+            slopes: { open_km: km, total_km: 65, open_km_estimated: false },
+            snow: { mountain_cm: 80, valley_cm: 20, fresh_cm: 0 },
+          },
+        ],
+      }),
+    });
+    const onlySki = { ...profile, activities: { ...profile.activities, ski_tour: { enabled: false, level: 1 as const }, snowshoe: { enabled: false, level: 1 as const }, photo: { enabled: false, level: 1 as const } } };
+    const flumserberg = (p: { suggestions: Suggestion[]; planB?: Suggestion | undefined }) => [...p.suggestions, ...(p.planB ? [p.planB] : [])].find((s) => s.candidateId === 'flumserberg');
+
+    it('the report is stored with the suggestion; little open ranks lower', async () => {
+      await seed();
+      await saveProfile(db, onlySki);
+      const good = flumserberg((await computeSuggestions(db, input, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [], resortFetch: report('open', '2026-12-03T13:41:00+01:00', 60) })).plan)!;
+      expect(good.resort).toMatchObject({ liftsOpen: 16, liftsTotal: 17, kmOpen: 60, kmTotal: 65 });
+      await db.settings.delete('resortReports');
+      const poor = flumserberg((await computeSuggestions(db, input, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [], resortFetch: report('open', '2026-12-03T13:41:00+01:00', 3) })).plan)!;
+      expect(poor.score).toBeLessThan(good.score);
+    });
+
+    it('closed on Friday: the evening check names the ski area as the reason', async () => {
+      await seed();
+      await saveProfile(db, onlySki);
+      const { plan } = await computeSuggestions(db, input, { now: THURSDAY, fetchFn: weatherFetch(), catalog: [], resortFetch: report('open', '2026-12-03T13:41:00+01:00', 60) });
+      const s = plan.suggestions.find((x) => x.candidateId === 'flumserberg')!;
+      await choosePlan(db, plan.weekend, s.id);
+      const friday = await runEveningCheck(db, { now: FRIDAY, fetchFn: weatherFetch(), catalog: [], resortFetch: report('closed', '2026-12-04T13:41:00+01:00', 0) });
+      expect(friday.status).toBe('checked');
+      if (friday.status === 'checked') expect(friday.result).toMatchObject({ status: 'switch', reason: 'Das Skigebiet meldet heute geschlossen.' });
+    });
+
+    it('closed on Saturday morning: not suggested for Saturday, Sunday stays possible', async () => {
+      await seed();
+      await saveProfile(db, onlySki);
+      const now = new Date('2026-12-05T05:30:00Z');
+      const run = async (status: 'open' | 'closed') => {
+        await db.settings.delete('resortReports');
+        await db.weekendPlans.clear();
+        await computeSuggestions(db, input, { now, fetchFn: weatherFetch(), catalog: [], resortFetch: report(status, '2026-12-05T06:20:00+01:00', status === 'open' ? 60 : 0) });
+        // Drop the plan's entries, so that the place itself is evaluated.
+        const plan = (await currentWeekendPlan(db, now))!;
+        await db.weekendPlans.put({ ...plan, suggestions: [], planB: undefined });
+        const why = await explainCandidate(db, 'flumserberg', { now, fetchFn: weatherFetch(), catalog: [], resortFetch: report(status, '2026-12-05T06:20:00+01:00', 0) });
+        if (why.status !== 'evaluated') throw new Error(why.status);
+        return why;
+      };
+      const reasonsOn = (why: Awaited<ReturnType<typeof run>>, day: 'sat' | 'sun') => why.excluded.filter((e) => e.day === day).flatMap((e) => e.reasons);
+      const closed = await run('closed');
+      expect(reasonsOn(closed, 'sat')).toContain('resort_closed');
+      expect(reasonsOn(closed, 'sun')).not.toContain('resort_closed');
+      expect(reasonsOn(await run('open'), 'sat')).not.toContain('resort_closed');
+    });
+  });
+
   describe('long weekends', () => {
     const fetchFrom = (start: string) => fakeFetch({ start, days: 14, primaryHours: 24 * 14 });
     const at = (iso: string) => new Date(iso);

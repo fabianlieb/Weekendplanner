@@ -1,6 +1,7 @@
 // Domain model of the weekend planner. The engine only depends on these types,
 // never on a data source (Open-Meteo, IndexedDB, ...), so it stays testable without a browser.
 
+import type { ResortReport } from './resort';
 import type { SnowObservation } from './snow';
 
 /** Local calendar date in Europe/Zurich, `YYYY-MM-DD`. */
@@ -454,7 +455,8 @@ export type ExclusionReason =
   | 'weather_missing'
   | 'weather_knockout'
   | 'conditions_poor'
-  | 'snow_low';
+  | 'snow_low'
+  | 'resort_closed';
 
 export interface WeatherHourRow {
   hour: number;
@@ -504,6 +506,8 @@ export interface Suggestion {
   travel: { minutes: number; estimated: boolean; startPointName: string; mode?: TravelMode; source?: TravelSource; transit?: TransitInfo };
   /** Measured snow near the place (SLF IMIS), if a station is in reach. */
   snow?: SnowObservation;
+  /** Ski area: open lifts, pistes and snow as reported when the suggestion was computed. */
+  resort?: ResortReport;
   photo?: PhotoAddOn;
   priceChf?: number;
   risk: RiskInfo;

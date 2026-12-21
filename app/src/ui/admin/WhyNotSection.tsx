@@ -34,6 +34,7 @@ const WHY: Record<ExclusionReason, string> = {
   weather_knockout: 'Sturm',
   conditions_poor: 'Wetter und Bedingungen zu schlecht',
   snow_low: 'zu wenig Schnee laut SLF-Messstation',
+  resort_closed: 'Skigebiet meldet heute geschlossen',
 };
 
 /** Reasons per day, merged over the time slots of that day. */

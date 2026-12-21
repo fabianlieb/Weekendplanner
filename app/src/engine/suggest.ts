@@ -13,6 +13,7 @@ import { levelFor, tooDifficult } from './profile';
 import { computeOvernightTiming, computeTiming } from './timing';
 import { preferenceBonus, type Preferences } from './preferences';
 import { snowTooLow, type SnowObservation } from './snow';
+import { closedOn, resortPenalty, type ResortReport } from './resort';
 import type { SlfDanger } from './slf';
 import { grmEntry } from './grm';
 import { DAY_ORDER } from './holidays';
@@ -65,6 +66,8 @@ export interface EngineContext {
   preferences?: Preferences;
   /** Measured snow per candidate id (SLF IMIS), where a station is in reach. */
   snow?: Readonly<Record<string, SnowObservation>>;
+  /** What the ski areas report today (per candidate id), where known. */
+  resorts?: Readonly<Record<string, ResortReport>>;
   /** Official SLF danger per candidate id (tours and trails). */
   slf?: Readonly<Record<string, SlfDanger>>;
   /**
@@ -178,6 +181,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
     if (tooDifficult(profile, c.kind, c.difficulty)) base.push('too_difficult');
     if (!requiredEquipment(c).every((e) => profile.equipment.includes(e))) base.push('equipment_missing');
 
+    const resort = activity === 'ski' ? ctx.resorts?.[c.id] : undefined;
     const riskStatus = resolveRisk(c, ctx.riskEntries, ctx.today, grmEntry(c, ctx.slf?.[c.id], ctx.today));
     const decision = riskDecision(riskStatus, levelFor(profile, activity), input.trainedGroupConfirmed);
     if (decision === 'unknown') base.push(riskStatus.kind === 'unknown' && riskStatus.reason === 'stale' ? 'risk_stale' : 'risk_unknown');
@@ -203,6 +207,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
         const reasons = [...base];
         const budget = input.budget[day] ?? 'free';
         if (budget === 'free') reasons.push('day_free');
+        if (closedOn(resort, date)) reasons.push('resort_closed');
 
         const w = ctx.weather[c.id];
         const hasWeather = !!w && !!w.summit[date] && !!w.valley[date];
@@ -276,7 +281,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
         const schedule = buildSchedule({ option, timing: { ...timing, departure, activityStart }, startPointName: startPoint.name, astro: activity === 'photo' ? astroSummit : astroValley, ...(photo ? { photo } : {}), back });
         const snowQ =
           activity === 'ski_tour' && w ? snowQuality({ weather: w, date, astro: astroSummit, window: timing.window, ...descentOf(schedule, 0) }) : undefined;
-        const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty + learned + found.bonus + (snowQ?.bonus ?? 0);
+        const total = THRESHOLDS.scoring.conditionWeight * cond.score + THRESHOLDS.scoring.fitWeight * fit - riskPenalty - resortPenalty(resort) + learned + found.bonus + (snowQ?.bonus ?? 0);
 
         const suggestion: Suggestion = {
           id: `${c.id}:${date}:${slot}`,
@@ -300,6 +305,7 @@ export function evaluateOptions(ctx: EngineContext): Evaluation {
           risk,
           ...(ws ? { weather: ws } : {}),
           ...(snow ? { snow } : {}),
+          ...(resort ? { resort } : {}),
           isNew: !c.done,
           ...(found.newArea ? { newArea: found.newArea } : {}),
           ...(snowQ ? { snowQuality: { kind: snowQ.kind, text: snowQ.text, ...(snowQ.window ? { window: snowQ.window } : {}) } } : {}),

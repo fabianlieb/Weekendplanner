@@ -5,6 +5,9 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { getCatalog, setCatalogState } from '../../data/catalog';
 import { getDb } from '../../data/db';
 import { getProfile, listCandidates, setFavorite } from '../../data/repositories';
+import { resortsNow } from '../../data/resortReports';
+import { matchResort, type ResortReport } from '../../engine/resort';
+import { resortLine } from '../resortText';
 import { travelFor } from '../../engine/travel';
 import type { Candidate, CandidateKind } from '../../engine/types';
 import { Choice, useAsync } from '../components';
@@ -46,6 +49,8 @@ export function catalogMeta(c: Candidate, travel?: number): string {
 export function CatalogBrowser() {
   const db = getDb();
   const { data, reload } = useAsync(async () => ({ catalog: await getCatalog(db), own: await listCandidates(db), profile: await getProfile(db) }), []);
+  // Open lifts and pistes come later than the list (own request, may be missing).
+  const { data: reports } = useAsync(() => resortsNow(db), []);
   const [q, setQ] = useState(() => readFilter().q);
   const [kind, setKind] = useState<KindFilter>(() => readFilter().kind);
   useEffect(() => {
@@ -126,6 +131,7 @@ export function CatalogBrowser() {
                   {own && <span className="own-tag">eigen</span>}
                 </span>
                 <span className="meta">{meta}</span>
+                <ResortMeta c={c} reports={reports} />
               </span>
             </button>
             <button
@@ -157,4 +163,10 @@ export function CatalogBrowser() {
       )}
     </div>
   );
+}
+
+/** «16/17 Lifte · 54/65 km Pisten offen» below a ski area, where reported. */
+function ResortMeta({ c, reports }: { c: Candidate; reports: readonly ResortReport[] | undefined }) {
+  const r = c.kind === 'ski_resort' && reports ? matchResort(c, reports) : undefined;
+  return r ? <span className="meta">{resortLine(r)}</span> : null;
 }

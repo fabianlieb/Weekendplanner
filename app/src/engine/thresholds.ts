@@ -231,6 +231,21 @@ export const THRESHOLDS = {
     minDepthCm: { ski_tour: 40, snowshoe: 30 },
   },
 
+  // -------------------------------------------------------------------------
+  // Ski areas: open lifts and pistes as reported today (LiftRadar)
+  resort: {
+    /** Older reports (hours) are not used. */
+    maxAgeHours: 48,
+    /** Ranking: reported closed (on the day itself: not suggested). */
+    closedPenalty: 25,
+    /** Ranking: full penalty at `bad` (share of the pistes open), none from `good` on. */
+    littleOpenPenalty: 15,
+    openShare: { bad: 0.1, good: 0.6 },
+    /** Matching own entries: same name within this distance (km), or this close to the valley or top station. */
+    matchNameKm: 15,
+    matchKm: 2,
+  },
+
   // Estimated snow depth along the elevation profile (from the SLF stations around the route)
   snowProfile: {
     /** Stations within this distance (km) of the route centre. */

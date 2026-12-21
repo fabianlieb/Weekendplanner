@@ -7,6 +7,7 @@ import { navigate } from '../router';
 import { CardPicture, usePlaceMedia } from '../media';
 import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 import { WeatherChips } from '../WeatherChips';
+import { ResortLine } from './ResortReport';
 import { cardDay, cardKind, cardStats, cardTitle, seedOf, type CardStat } from '../cardFacts';
 import { durationText } from '../title';
 import { Icon } from '../icons';
@@ -116,6 +117,7 @@ export function SuggestionCard({
         </span>
         <StatRow stats={stats} />
         {s.weather && <WeatherChips w={s.weather} activity={s.activity} slot={s.slot} />}
+        {s.activity === 'ski' && <ResortLine candidate={candidate} saved={s.resort} />}
         {s.snowQuality && (
           <span className="small icon-line">
             <Icon name="snow" size={16} />

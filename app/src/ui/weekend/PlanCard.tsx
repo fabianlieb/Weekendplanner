@@ -11,6 +11,7 @@ import { CalendarButton } from './CalendarButton';
 import { CardPicture, usePlaceMedia } from '../media';
 import { cardDay, cardKind, cardStats, cardTitle, seedOf } from '../cardFacts';
 import { StatRow } from './SuggestionCard';
+import { ResortLine } from './ResortReport';
 import { ACTIVITY_KIND, PlaceSymbolIcon } from '../placeSymbols';
 import { ShareButton, useShareLink } from './ShareButton';
 import { tourReportText, whatsappUrl } from '../tourReport';
@@ -108,6 +109,7 @@ export function PlanCard({
         <StatRow stats={cardStats(chosen, candidate ?? place)} />
       </button>
       {chosen.weather && <WeatherChips w={chosen.weather} activity={chosen.activity} slot={chosen.slot} />}
+      {chosen.activity === 'ski' && <ResortLine candidate={candidate ?? place} saved={chosen.resort} />}
       {departure && back && (
         <span className="small icon-line">
           <Icon name={chosen.travel.mode === 'transit' ? 'train' : 'car'} />

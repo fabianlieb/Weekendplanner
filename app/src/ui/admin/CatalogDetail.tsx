@@ -1,5 +1,6 @@
 // One catalogue entry: facts, links, and the user's markings. «In eigene Liste übernehmen»
 // copies it into the own list (to add travel times, parking, packing extras).
+import { ResortSection } from '../weekend/ResortReport';
 import { RouteSection } from '../weekend/RouteSection';
 import { WhyNotSection } from './WhyNotSection';
 import { CATALOG_ATTRIBUTION, copyToOwn, getCandidate, setCatalogState } from '../../data/catalog';
@@ -93,6 +94,8 @@ export function CatalogDetail({ id }: { id: string }) {
           </a>
         </div>
       </Section>
+
+      <ResortSection candidate={c} />
 
       <RouteSection candidate={c} />
 

@@ -1,5 +1,6 @@
 // Evening check: recompute with current data. «Plan steht.» or switch to Plan B with a reason.
 
+import { resortPenalty } from './resort';
 import { evaluateOptions, type EngineContext, type ScoredOption } from './suggest';
 import { CHECK_REASON, PLAN_B_REASON } from './texts';
 import { THRESHOLDS } from './thresholds';
@@ -15,6 +16,7 @@ function reasonText(reasons: readonly ExclusionReason[]): { code: ExclusionReaso
   if (reasons.includes('risk_above_level')) return pick('risk_above_level', CHECK_REASON.riskAbove);
   if (reasons.includes('risk_red_unconfirmed')) return pick('risk_red_unconfirmed', CHECK_REASON.redUnconfirmed);
   if (reasons.includes('weather_missing')) return pick('weather_missing', CHECK_REASON.weatherMissing);
+  if (reasons.includes('resort_closed')) return pick('resort_closed', CHECK_REASON.resortClosed);
   if (reasons.includes('snow_low')) return pick('snow_low', CHECK_REASON.snowLow);
   const access = reasons.find((r) => r === 'approach_too_long' || r === 'lift_unknown' || r === 'lift_closed');
   if (access) return pick(access, CHECK_REASON.access);
@@ -38,7 +40,13 @@ export function eveningCheck(ctx: EngineContext, plan: Suggestion, previousPlanB
   }
 
   let reason: { code: ExclusionReason | 'score_drop'; text: string };
-  if (current) reason = { code: 'score_drop', text: CHECK_REASON.weatherWorse };
+  if (current) {
+    // Without the ski area's part the plan would hold: then the weather is not the reason.
+    const areaPart = resortPenalty(current.suggestion.resort) - resortPenalty(plan.resort);
+    const onlyArea = plan.score - current.suggestion.score - areaPart <= cfg.maxScoreDrop && current.suggestion.conditionScore >= cfg.minConditionScore;
+    const areaText = current.suggestion.resort?.status === 'closed' ? CHECK_REASON.resortClosed : CHECK_REASON.resortLittle;
+    reason = { code: 'score_drop', text: onlyArea ? areaText : CHECK_REASON.weatherWorse };
+  }
   else {
     const ex = excluded.find((e) => e.candidateId === plan.candidateId && e.slot === plan.slot);
     reason = reasonText(ex?.reasons ?? []);

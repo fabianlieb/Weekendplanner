@@ -170,6 +170,8 @@ export const CHECK_REASON = {
   weatherWorse: 'Die Prognose hat sich verschlechtert.',
   weatherMissing: 'Keine aktuellen Wetterdaten.',
   snowLow: 'Laut SLF-Messstation liegt zu wenig Schnee.',
+  resortClosed: 'Das Skigebiet meldet heute geschlossen.',
+  resortLittle: 'Im Skigebiet ist deutlich weniger offen als beim Vorschlag.',
   access: 'Der Fotospot ist zur Lichtzeit nicht erreichbar (Bergbahn fährt nicht, Bahnzeiten fehlen oder der Fussweg ist zu lang).',
   other: 'Der Plan passt nicht mehr.',
 } as const;

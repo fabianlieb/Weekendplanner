@@ -6,6 +6,7 @@ import { packingList } from '../../engine/packing';
 import { formatTime, zurichToday } from '../../engine/util';
 import { PageHead, Section, showToast, useAsync } from '../components';
 import { CalendarButton } from './CalendarButton';
+import { ResortSection } from './ResortReport';
 import { RouteSection } from './RouteSection';
 import { publicGpxUrl } from '../../data/tracks';
 import { PlacePicture } from '../media';
@@ -136,6 +137,8 @@ export function DetailView({ id }: { id: string | undefined }) {
           </span>
         )}
       </div>
+
+      <ResortSection candidate={candidate} saved={s.resort} />
 
       <PlanDescription s={s} candidate={candidate} />
 

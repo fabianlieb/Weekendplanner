@@ -3,6 +3,7 @@ import type { RiskColor } from '../engine/types';
 import { ATTRIBUTION, ATTRIBUTION_LICENSE } from '../data/openMeteo';
 import { CATALOG_ATTRIBUTION } from '../data/catalog';
 import { ROUTING_ATTRIBUTION } from '../data/routing';
+import { RESORT_ATTRIBUTION } from '../data/resortReports';
 import { SLF_URL, SNOW_ATTRIBUTION } from '../data/snow';
 import { BULLETIN_ATTRIBUTION } from '../data/slf';
 import { LINKS, RISK_COLOR_SHORT } from './labels';
@@ -151,7 +152,11 @@ export function Attribution() {
       <a href={SLF_URL} target="_blank" rel="noreferrer">
         {BULLETIN_ATTRIBUTION}
       </a>{' '}
-      · Lawinenrisiko: eigene Berechnung (GRM) aus SLF-Bulletin und SAC-Grad · Daten nur auf diesem Gerät
+      ·{' '}
+      <a href="https://liftradar.eu" target="_blank" rel="noreferrer">
+        {RESORT_ATTRIBUTION}
+      </a>{' '}
+      (CC BY 4.0) · Lawinenrisiko: eigene Berechnung (GRM) aus SLF-Bulletin und SAC-Grad · Daten nur auf diesem Gerät
     </footer>
   );
 }
